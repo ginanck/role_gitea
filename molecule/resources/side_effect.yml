@@ -43,7 +43,8 @@
     - name: test_ac3_readme_documents_proxy_requirement
       ansible.builtin.assert:
         that:
-          - "'reverse proxy is required' in (lookup('file', playbook_dir ~ '/../../README.md') | lower)"
+          # The sentence may be wrapped over two lines.
+          - "'reverse proxy is required' in (lookup('file', playbook_dir ~ '/../../README.md') | lower | split | join(' '))"
         fail_msg: "The README must state the reverse proxy requirement when TLS is disabled"
       delegate_to: localhost
       become: false
