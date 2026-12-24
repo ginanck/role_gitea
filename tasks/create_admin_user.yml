@@ -1,9 +1,9 @@
 ---
 # tasks/create_admin_user.yml — Create the initial Gitea admin user via CLI.
 #
-# The password is written to a 0600 file owned by root, read by the shell and
-# never placed in a task result. Every task that touches it uses no_log so the
-# value cannot leak into the run output.
+# The password is written to a 0600 file owned by the Gitea account, which runs
+# the command below, and is never placed in a task result. Every task that
+# touches it uses no_log so the value cannot leak into the run output.
 
 - name: Flush Handlers to Ensure Gitea Is Running Before Admin User Creation
   ansible.builtin.meta: flush_handlers
@@ -48,8 +48,8 @@
       ansible.builtin.copy:
         content: "{{ gitea_admin_user.password }}"
         dest: "{{ gitea_config_dir }}/.gitea-admin-password"
-        owner: root
-        group: root
+        owner: "{{ gitea_user }}"
+        group: "{{ gitea_group }}"
         mode: "0600"
       no_log: true
 
@@ -57,6 +57,7 @@
       ansible.builtin.shell:
         cmd: >-
           umask 077;
+          test -s {{ gitea_config_dir }}/.gitea-admin-password &&
           {{ gitea_binary_link_path }}/gitea admin user create
           --config {{ gitea_config_path }}
           --username "{{ gitea_admin_user.username }}"
