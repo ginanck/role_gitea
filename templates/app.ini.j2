@@ -75,6 +75,10 @@ INTERNAL_TOKEN = {{ gitea_internal_token }}
 DISABLE_GIT_HOOKS = {{ gitea_disable_git_hooks | lower }}
 PASSWORD_COMPLEXITY = {{ gitea_password_complexity }}
 MIN_PASSWORD_LENGTH = {{ gitea_min_password_length }}
+{% if gitea_is_v28 | bool and gitea_webhook_v28_hosts | length > 0 %}
+EGRESS_MODE = {{ gitea_webhook_egress_mode }}
+ALLOWED_HOST_LIST = {{ gitea_webhook_v28_hosts | map('regex_replace', gitea_host_without_port, '\\1:*') | join(',') }}
+{% endif %}
 
 [service]
 REGISTER_EMAIL_CONFIRM = {{ gitea_service_register_email_confirm | lower }}
@@ -131,6 +135,9 @@ JWT_SECRET = {{ gitea_oauth2_jwt_secret }}
 {% if gitea_actions_enabled %}
 [actions]
 ENABLED = true
+{% if gitea_is_v28 | bool %}
+RUN_RETENTION_DAYS = {{ gitea_actions_run_retention_days | int }}
+{% endif %}
 {% endif %}
 
 [picture]
@@ -167,7 +174,9 @@ GRAPH_MAX_COMMIT_NUM = {{ gitea_ui_graph_max_commit_num }}
 [webhook]
 QUEUE_LENGTH = {{ gitea_webhook_queue_length }}
 DELIVER_TIMEOUT = {{ gitea_webhook_deliver_timeout }}
+{% if not gitea_is_v28 | bool %}
 ALLOWED_HOST_LIST = {{ gitea_webhook_allowed_host_list }}
+{% endif %}
 SKIP_TLS_VERIFY = {{ gitea_webhook_skip_tls_verify | lower }}
 PAGING_NUM = {{ gitea_webhook_paging_num }}
 {% if gitea_webhook_proxy_url %}
@@ -216,6 +225,15 @@ ENABLED = true
 {% endif %}
 
 [migrations]
+{% if gitea_is_v28 | bool %}
+{% if gitea_migrations_v28_hosts | length > 0 %}
+EGRESS_MODE = {{ 'strict' if gitea_migrations_v28_domains | length > 0 else 'lax' }}
+ALLOWED_HOST_LIST = {{ gitea_migrations_v28_hosts | map('regex_replace', gitea_host_without_port, '\\1:*') | join(',') }}
+{% endif %}
+{% if gitea_migrations_blocked_domains %}
+BLOCKED_HOST_LIST = {{ gitea_migrations_blocked_domains }}
+{% endif %}
+{% else %}
 {% if gitea_migrations_allowed_domains %}
 ALLOWED_DOMAINS = {{ gitea_migrations_allowed_domains }}
 {% endif %}
@@ -223,6 +241,7 @@ ALLOWED_DOMAINS = {{ gitea_migrations_allowed_domains }}
 BLOCKED_DOMAINS = {{ gitea_migrations_blocked_domains }}
 {% endif %}
 ALLOW_LOCAL_NETWORKS = {{ gitea_migrations_allow_local_networks | lower }}
+{% endif %}
 SKIP_TLS_VERIFY = {{ gitea_migrations_skip_tls_verify | lower }}
 MAX_ATTEMPTS = {{ gitea_migrations_max_attempts }}
 RETRY_BACKOFF = {{ gitea_migrations_retry_backoff }}

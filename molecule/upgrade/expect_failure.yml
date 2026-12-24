@@ -1,0 +1,34 @@
+---
+# Run the role with failing_vars and expect it to fail with expected_message.
+- name: Read the process ID before the failing run
+  ansible.builtin.command:
+    cmd: systemctl show --property MainPID --value gitea
+  register: before_pid
+  changed_when: false
+
+- name: Run the role and keep its failure
+  block:
+    - name: Run the role
+      ansible.builtin.include_role:
+        name: role_gitea
+
+    - name: Note that the role did not fail
+      ansible.builtin.set_fact:
+        role_failure: ""
+  rescue:
+    - name: Keep the failure message
+      ansible.builtin.set_fact:
+        role_failure: "{{ ansible_failed_result.msg | default('no message') }}"
+
+- name: Read the process ID after the failing run
+  ansible.builtin.command:
+    cmd: systemctl show --property MainPID --value gitea
+  register: after_pid
+  changed_when: false
+
+- name: The role failed for the expected reason
+  ansible.builtin.assert:
+    that:
+      - expected_message in role_failure
+      - (before_pid.stdout == after_pid.stdout) == expected_same_process
+    fail_msg: "Got: '{{ role_failure }}', process {{ before_pid.stdout }} -> {{ after_pid.stdout }}"

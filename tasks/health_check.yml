@@ -1,0 +1,48 @@
+---
+# tasks/health_check.yml — Prove that Gitea answers and that the running
+# process is the installed release. Gitea changes its database before it
+# answers, so a large database needs more retries.
+
+- name: Check That Gitea Works
+  block:
+    - name: Wait Until Gitea Is Healthy
+      ansible.builtin.uri:
+        url: "{{ gitea_server_protocol }}://{{ gitea_health_check_host }}:{{ gitea_server_http_port }}/api/healthz"
+        status_code: 200
+        validate_certs: false
+      register: gitea_health
+      retries: "{{ gitea_health_check_retries | int }}"
+      delay: 5
+      until: gitea_health.status | default(0) == 200
+      when: gitea_server_protocol in ['http', 'https']
+
+    - name: Find the Running Gitea Process
+      ansible.builtin.systemd:
+        name: "{{ gitea_service_name }}"
+      register: gitea_health_service
+
+    - name: Read the Version of the Running Process
+      ansible.builtin.command:
+        cmd: "/proc/{{ gitea_health_service.status.MainPID }}/exe --version"
+      register: gitea_health_version
+      changed_when: false
+
+    - name: Compare the Running Version With the Requested One
+      ansible.builtin.assert:
+        that:
+          - gitea_requested_version | length == 0
+            or (' ' ~ gitea_requested_version) in gitea_health_version.stdout
+        fail_msg: "The running process reports: {{ gitea_health_version.stdout }}"
+        quiet: true
+
+  rescue:
+    - name: Fail With the Way Back
+      ansible.builtin.fail:
+        msg: >-
+          Gitea {{ gitea_version }} is not healthy after the start (failed:
+          "{{ ansible_failed_task.name }}"). Read
+          `journalctl -u {{ gitea_service_name }}`. Nothing was restored
+          automatically.
+          {{ ('The data from before the upgrade is in ' ~ gitea_upgrade_archive
+              ~ '; see "Going back" in the role README.')
+             if gitea_upgrade_archive | default('') | length > 0 else '' }}

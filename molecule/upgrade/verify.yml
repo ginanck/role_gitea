@@ -1,0 +1,95 @@
+---
+- name: Verify the upgraded server
+  hosts: all
+  become: true
+  tasks:
+    - name: test_ans001_ac6_version_and_data_after_the_upgrade
+      ansible.builtin.include_tasks: check_data.yml
+      vars:
+        expected_version: "{{ test_new_version }}"
+
+    - name: Find the pre-upgrade archives
+      ansible.builtin.find:
+        paths: /opt/gitea/backups
+        patterns: "gitea-pre-upgrade-*"
+      register: archives
+
+    - name: test_ans001_ac7_ac13_exactly_one_private_archive
+      ansible.builtin.assert:
+        that:
+          - archives.matched == 1
+          - archives.files[0].path is match('.*/gitea-pre-upgrade-1\.27\.3-[0-9]{8}-[0-9]{6}\.tar$')
+          - archives.files[0].mode == '0600'
+          - archives.files[0].pw_name == 'root'
+
+    - name: Read the archive
+      ansible.builtin.command:
+        cmd: "tar -tf {{ archives.files[0].path }}"
+      register: archive_list
+      changed_when: false
+
+    - name: test_ans001_ac7_archive_has_database_repository_and_settings
+      ansible.builtin.assert:
+        that:
+          - "'opt/gitea/data/gitea.db' in archive_list.stdout_lines"
+          - "'opt/gitea/data/repositories/tester/demo.git/HEAD' in archive_list.stdout_lines"
+          - "'etc/gitea/app.ini' in archive_list.stdout_lines"
+          - "'etc/gitea/.secrets.yml' in archive_list.stdout_lines"
+
+    - name: Read the start of the new release
+      ansible.builtin.command:
+        cmd: journalctl -u gitea --no-pager -o cat
+      register: journal
+      changed_when: false
+
+    - name: test_ans001_ac16_no_message_about_host_rules
+      ansible.builtin.assert:
+        that:
+          - new_log is not search('ALLOWED_HOST_LIST')
+          - new_log is not search('ALLOWED_DOMAINS')
+          - new_log is not search('ALLOW_LOCAL')
+      vars:
+        new_log: "{{ journal.stdout.split('Gitea version: ' ~ test_new_version) | last }}"
+
+    - name: test_ans001_upgrade_starts_the_new_release_once
+      ansible.builtin.assert:
+        that: "journal.stdout.split('Gitea version: ' ~ test_new_version) | length == 2"
+        fail_msg: "Starts of the new release: {{ journal.stdout.split('Gitea version: ' ~ test_new_version) | length - 1 }}"
+
+    - name: test_ans001_ac11_downgrade_is_refused
+      ansible.builtin.include_tasks: expect_failure.yml
+      vars:
+        gitea_version: "{{ test_old_version }}"
+        expected_message: cannot open the database
+        expected_same_process: true
+
+- name: Verify the settings of both releases
+  hosts: all
+  become: true
+  gather_facts: true
+  tasks:
+    - name: Load the variables of the role
+      ansible.builtin.include_role:
+        name: role_gitea
+        tasks_from: detect_version
+        public: true
+      vars:
+        gitea_version: "{{ test_new_version }}"
+
+    - name: test_ans001_ac17_ac19_settings_by_release
+      ansible.builtin.include_tasks: check_settings.yml
+      loop:
+        - { name: old release keeps its names, gitea_version: 1.27.3, hosts: external, allowed: "a.example.com", local: true,
+            present: ["ALLOWED_HOST_LIST = external", "ALLOWED_DOMAINS = a.example.com", "ALLOW_LOCAL_NETWORKS = true"],
+            absent: [EGRESS_MODE, RUN_RETENTION_DAYS] }
+        - { name: new release with defaults, gitea_version: 28.5.0, hosts: external, allowed: "", local: false,
+            present: ["RUN_RETENTION_DAYS = 0"], absent: [EGRESS_MODE, ALLOWED_HOST_LIST, ALLOWED_DOMAINS, ALLOW_LOCAL] }
+        - { name: public and private hosts, gitea_version: 28.5.0, hosts: "external, 10.0.0.0/8", allowed: "", local: true,
+            present: ["EGRESS_MODE = lax", "ALLOWED_HOST_LIST = 10.0.0.0/8:*", "ALLOWED_HOST_LIST = private:*,loopback:*"],
+            absent: [external, strict] }
+        - { name: only listed hosts, gitea_version: 28.5.0, hosts: "ci.example.com, 10.0.0.5:8080", allowed: "a.example.com", local: false,
+            present: ["EGRESS_MODE = strict", "ALLOWED_HOST_LIST = ci.example.com:*,10.0.0.5:8080", "ALLOWED_HOST_LIST = a.example.com:*"],
+            absent: [lax, ALLOWED_DOMAINS] }
+      loop_control:
+        loop_var: case
+        label: "{{ case.name }}"

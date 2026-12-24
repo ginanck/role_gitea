@@ -1,0 +1,94 @@
+---
+# Upgrades that must stop and leave the old release serving its data.
+- name: Failing upgrades keep the old release
+  hosts: all
+  become: true
+  tasks:
+    - name: Write a wrong checksum
+      ansible.builtin.copy:
+        content: "{{ '0' * 64 }}  gitea\n"
+        dest: /var/tmp/wrong.sha256
+        mode: "0644"
+
+    - name: test_ans001_ac8_bad_download_does_not_stop_the_server
+      ansible.builtin.include_tasks: expect_failure.yml
+      vars:
+        gitea_version: "{{ test_new_version }}"
+        gitea_checksum_url: file:///var/tmp/wrong.sha256
+        expected_message: download or verification failed
+        expected_same_process: true
+
+    - name: Look for files of the bad download
+      ansible.builtin.find:
+        paths: "/opt/gitea/{{ test_new_version }}"
+        patterns: ["gitea", "*.download"]
+      register: bad_download
+
+    - name: test_ans001_ac8_bad_download_is_removed
+      ansible.builtin.assert:
+        that: bad_download.matched == 0
+
+    - name: Mount a backup directory that is too small
+      ansible.builtin.shell:
+        cmd: mkdir -p /mnt/small && mount -t tmpfs -o size=1m tmpfs /mnt/small
+      changed_when: true
+
+    - name: test_ans001_too_little_space_does_not_stop_the_server
+      ansible.builtin.include_tasks: expect_failure.yml
+      vars:
+        gitea_version: "{{ test_new_version }}"
+        gitea_backup_dir: /mnt/small
+        expected_message: Not enough space
+        expected_same_process: true
+
+    - name: Remove the small backup directory
+      ansible.builtin.command:
+        cmd: umount /mnt/small
+      changed_when: true
+
+    - name: Keep changing a file, so that no exact backup is possible
+      ansible.builtin.command:
+        cmd: >-
+          systemd-run --unit gitea-test-churn
+          /bin/sh -c 'while :; do date >> /opt/gitea/data/churn; sleep 0.02; done'
+      changed_when: true
+
+    - name: test_ans001_ac9_failed_backup_brings_the_old_release_back
+      ansible.builtin.include_tasks: expect_failure.yml
+      vars:
+        gitea_version: "{{ test_new_version }}"
+        expected_message: pre-upgrade backup failed
+        expected_same_process: false
+
+    - name: Stop changing the file
+      ansible.builtin.systemd:
+        name: gitea-test-churn
+        state: stopped
+
+    - name: Remove the changed file
+      ansible.builtin.file:
+        path: /opt/gitea/data/churn
+        state: absent
+
+    - name: Look for archives of the failed backup
+      ansible.builtin.find:
+        paths: /opt/gitea/backups
+        patterns: "gitea-pre-upgrade-*"
+      register: failed_archives
+
+    - name: test_ans001_ac9_no_bad_archive_is_left
+      ansible.builtin.assert:
+        that: failed_archives.matched == 0
+
+    - name: Wait for the old release
+      ansible.builtin.uri:
+        url: "{{ test_url }}/api/healthz"
+      register: old_health
+      retries: 20
+      delay: 1
+      until: old_health.status == 200
+
+    - name: test_ans001_ac9_data_is_unchanged
+      ansible.builtin.include_tasks: check_data.yml
+      vars:
+        expected_version: "{{ test_old_version }}"

@@ -1,0 +1,84 @@
+---
+# The server runs release expected_version and still has all test data.
+- name: Read the running release
+  ansible.builtin.uri:
+    url: "{{ test_url }}/api/v1/version"
+  register: check_version
+
+- name: Sign in as the test user
+  ansible.builtin.uri:
+    url: "{{ test_url }}/api/v1/user"
+    user: "{{ test_admin }}"
+    password: "{{ test_password }}"
+    force_basic_auth: true
+  register: check_user
+  no_log: true
+
+- name: Read the test issue
+  ansible.builtin.uri:
+    url: "{{ test_url }}/api/v1/repos/{{ test_admin }}/demo/issues/1"
+    user: "{{ test_admin }}"
+    password: "{{ test_password }}"
+    force_basic_auth: true
+  register: check_issue
+  no_log: true
+
+- name: Read the names of the Actions secrets
+  ansible.builtin.uri:
+    url: "{{ test_url }}/api/v1/repos/{{ test_admin }}/demo/actions/secrets"
+    user: "{{ test_admin }}"
+    password: "{{ test_password }}"
+    force_basic_auth: true
+  register: check_secrets
+  no_log: true
+
+- name: Remove an earlier clone
+  ansible.builtin.file:
+    path: /var/tmp/demo-clone
+    state: absent
+
+- name: Clone the test repository
+  ansible.builtin.command:
+    cmd: >-
+      git clone -q
+      http://{{ test_admin }}:{{ test_password }}@127.0.0.1:3000/{{ test_admin }}/demo.git
+      /var/tmp/demo-clone
+  changed_when: true
+  no_log: true
+
+- name: Read the file from the clone
+  ansible.builtin.slurp:
+    src: /var/tmp/demo-clone/known.txt
+  register: check_file
+
+- name: Download the attachment
+  ansible.builtin.uri:
+    url: "{{ test_url }}/attachments/{{ check_issue.json.assets[0].uuid }}"
+    user: "{{ test_admin }}"
+    password: "{{ test_password }}"
+    force_basic_auth: true
+    return_content: true
+  register: check_attachment
+  no_log: true
+
+- name: Check the database file
+  ansible.builtin.command:
+    argv:
+      - python3
+      - -c
+      - |
+        import sqlite3
+        print(sqlite3.connect('/opt/gitea/data/gitea.db').execute('pragma integrity_check').fetchone()[0])
+  register: check_database
+  changed_when: false
+
+- name: Compare everything with the data from before the upgrade
+  ansible.builtin.assert:
+    that:
+      - check_version.json.version == expected_version
+      - check_user.json.login == test_admin
+      - check_issue.json.title == 'keep this issue'
+      - check_secrets.json.data | default(check_secrets.json) | map(attribute='name') | list == ['DEMO']
+      - check_file.content | b64decode == 'known content\n'
+      - check_attachment.content == 'attachment body'
+      - check_database.stdout == 'ok'
