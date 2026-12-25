@@ -10,6 +10,9 @@
 - name: Include OS-Specific Variables
   ansible.builtin.include_vars: "{{ ansible_facts['os_family'] }}.yml"
 
+- name: Check the Customization Settings
+  ansible.builtin.include_tasks: check_customization.yml
+
 - name: Compare the Installed and the Requested Version
   ansible.builtin.include_tasks: detect_version.yml
 

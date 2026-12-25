@@ -58,3 +58,68 @@
         port: 8099
         host: 127.0.0.1
         timeout: 30
+
+    - name: Forget the restart that the failing runs may leave pending
+      ansible.builtin.meta: flush_handlers
+
+    - name: test_ans002_ac10_default_theme_must_be_allowed
+      ansible.builtin.include_tasks: expect_failure.yml
+      vars:
+        gitea_custom_ui_themes: gitea-dark,gitea-light
+        gitea_custom_ui_default_theme: missing-theme
+        expected_message: missing-theme
+
+    - name: test_ans002_ac9_theme_with_two_sources_is_refused
+      ansible.builtin.include_tasks: expect_failure.yml
+      vars:
+        gitea_custom_theme_files: [{ name: twice, src: files/theme-own.css, url: http://127.0.0.1:8099/theme-remote.css }]
+        expected_message: twice
+
+    - name: test_ans002_ac9_theme_without_a_source_is_refused
+      ansible.builtin.include_tasks: expect_failure.yml
+      vars:
+        gitea_custom_theme_files: [{ name: empty-theme }]
+        expected_message: empty-theme
+
+    - name: test_ans002_ac9_theme_from_an_address_needs_a_checksum
+      ansible.builtin.include_tasks: expect_failure.yml
+      vars:
+        gitea_custom_theme_files: [{ name: unchecked, url: http://127.0.0.1:8099/theme-remote.css }]
+        expected_message: unchecked
+
+    - name: test_ans002_page_file_with_two_sources_is_refused
+      ansible.builtin.include_tasks: expect_failure.yml
+      vars:
+        gitea_custom_template_src: files/two-sources
+        gitea_custom_theme_css: "a { color: red; }"
+        expected_message: gitea_custom_theme_css
+
+    - name: Install a theme with a wrong checksum
+      block:
+        - name: Run the role
+          ansible.builtin.include_role:
+            name: role_gitea
+          vars:
+            gitea_custom_theme_files:
+              - name: tampered
+                url: http://127.0.0.1:8099/theme-remote.css
+                checksum: "sha256:{{ 'other' | hash('sha256') }}"
+
+        - name: Note that the role did not fail
+          ansible.builtin.set_fact:
+            tampered_failed: false
+      rescue:
+        - name: Note the failing task
+          ansible.builtin.set_fact:
+            tampered_failed: "{{ ansible_failed_task.name == 'Download Themes' }}"
+
+    - name: Look for the refused theme
+      ansible.builtin.stat:
+        path: /var/lib/gitea/custom/public/assets/css/theme-tampered.css
+      register: tampered
+
+    - name: test_ans002_ac9_theme_with_a_wrong_checksum_is_not_installed
+      ansible.builtin.assert:
+        that:
+          - tampered_failed
+          - not tampered.stat.exists
