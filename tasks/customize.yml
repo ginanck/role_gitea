@@ -11,58 +11,58 @@
     group: "{{ gitea_group }}"
     mode: "0750"
   when: >-
-    gitea_custom_logo_svg or gitea_custom_logo_png or
-    gitea_custom_favicon_svg or gitea_custom_favicon_png or
-    gitea_custom_apple_touch_icon
+    gitea_custom_branding_logo_svg or gitea_custom_branding_logo_png or
+    gitea_custom_branding_favicon_svg or gitea_custom_branding_favicon_png or
+    gitea_custom_branding_apple_touch_icon
 
 - name: Deploy Custom Logo SVG
   ansible.builtin.copy:
-    src: "{{ gitea_custom_logo_svg }}"
+    src: "{{ gitea_custom_branding_logo_svg }}"
     dest: "{{ gitea_custom_dir }}/public/assets/img/logo.svg"
     owner: "{{ gitea_user }}"
     group: "{{ gitea_group }}"
     mode: "0644"
-  when: gitea_custom_logo_svg | length > 0
+  when: gitea_custom_branding_logo_svg | length > 0
   notify: restart gitea
 
 - name: Deploy Custom Logo PNG
   ansible.builtin.copy:
-    src: "{{ gitea_custom_logo_png }}"
+    src: "{{ gitea_custom_branding_logo_png }}"
     dest: "{{ gitea_custom_dir }}/public/assets/img/logo.png"
     owner: "{{ gitea_user }}"
     group: "{{ gitea_group }}"
     mode: "0644"
-  when: gitea_custom_logo_png | length > 0
+  when: gitea_custom_branding_logo_png | length > 0
   notify: restart gitea
 
 - name: Deploy Custom Favicon SVG
   ansible.builtin.copy:
-    src: "{{ gitea_custom_favicon_svg }}"
+    src: "{{ gitea_custom_branding_favicon_svg }}"
     dest: "{{ gitea_custom_dir }}/public/assets/img/favicon.svg"
     owner: "{{ gitea_user }}"
     group: "{{ gitea_group }}"
     mode: "0644"
-  when: gitea_custom_favicon_svg | length > 0
+  when: gitea_custom_branding_favicon_svg | length > 0
   notify: restart gitea
 
 - name: Deploy Custom Favicon PNG
   ansible.builtin.copy:
-    src: "{{ gitea_custom_favicon_png }}"
+    src: "{{ gitea_custom_branding_favicon_png }}"
     dest: "{{ gitea_custom_dir }}/public/assets/img/favicon.png"
     owner: "{{ gitea_user }}"
     group: "{{ gitea_group }}"
     mode: "0644"
-  when: gitea_custom_favicon_png | length > 0
+  when: gitea_custom_branding_favicon_png | length > 0
   notify: restart gitea
 
 - name: Deploy Custom Apple Touch Icon
   ansible.builtin.copy:
-    src: "{{ gitea_custom_apple_touch_icon }}"
+    src: "{{ gitea_custom_branding_apple_touch_icon }}"
     dest: "{{ gitea_custom_dir }}/public/assets/img/apple-touch-icon.png"
     owner: "{{ gitea_user }}"
     group: "{{ gitea_group }}"
     mode: "0644"
-  when: gitea_custom_apple_touch_icon | length > 0
+  when: gitea_custom_branding_apple_touch_icon | length > 0
   notify: restart gitea
 
 # ---- Custom Footer Template ----
@@ -74,16 +74,16 @@
     owner: "{{ gitea_user }}"
     group: "{{ gitea_group }}"
     mode: "0750"
-  when: gitea_custom_footer_template | length > 0
+  when: gitea_custom_template_footer | length > 0
 
 - name: Deploy Custom Footer Template
   ansible.builtin.copy:
-    src: "{{ gitea_custom_footer_template }}"
+    src: "{{ gitea_custom_template_footer }}"
     dest: "{{ gitea_custom_dir }}/templates/custom/extra_links_footer.tmpl"
     owner: "{{ gitea_user }}"
     group: "{{ gitea_group }}"
     mode: "0644"
-  when: gitea_custom_footer_template | length > 0
+  when: gitea_custom_template_footer | length > 0
   notify: restart gitea
 
 # ---- Custom CSS Themes ----
@@ -95,7 +95,7 @@
     owner: "{{ gitea_user }}"
     group: "{{ gitea_group }}"
     mode: "0750"
-  when: gitea_custom_themes | length > 0
+  when: gitea_custom_theme_files | length > 0
 
 - name: Download Custom CSS Themes
   ansible.builtin.get_url:
@@ -105,7 +105,7 @@
     group: "{{ gitea_group }}"
     mode: "0644"
     timeout: 60
-  loop: "{{ gitea_custom_themes }}"
+  loop: "{{ gitea_custom_theme_files }}"
   loop_control:
     label: "{{ item.name }}"
   notify: restart gitea
@@ -114,24 +114,24 @@
 
 - name: Deploy Custom Public Files
   ansible.builtin.copy:
-    src: "{{ gitea_custom_public_files_src }}"
+    src: "{{ gitea_custom_public_src }}"
     dest: "{{ gitea_custom_dir }}/public/assets/"
     owner: "{{ gitea_user }}"
     group: "{{ gitea_group }}"
     mode: "0644"
     directory_mode: "0750"
-  when: gitea_custom_public_files_src | length > 0
+  when: gitea_custom_public_src | length > 0
   notify: restart gitea
 
 # ---- Custom Templates Directory ----
 
 - name: Deploy Custom Templates
   ansible.builtin.copy:
-    src: "{{ gitea_custom_templates_src }}"
+    src: "{{ gitea_custom_template_src }}"
     dest: "{{ gitea_custom_dir }}/templates/"
     owner: "{{ gitea_user }}"
     group: "{{ gitea_group }}"
     mode: "0644"
     directory_mode: "0750"
-  when: gitea_custom_templates_src | length > 0
+  when: gitea_custom_template_src | length > 0
   notify: restart gitea

@@ -1,0 +1,33 @@
+---
+- name: Converge
+  hosts: all
+  become: true
+  roles:
+    - role: role_gitea
+      vars:
+        gitea_custom_app_name: Molecule Git
+        gitea_custom_server_landing_page: explore
+        gitea_custom_explore_disable_users_page: true
+        gitea_custom_explore_disable_organizations_page: true
+        gitea_custom_explore_disable_code_page: true
+        gitea_custom_ui_themes: gitea-dark,gitea-light
+        gitea_custom_ui_default_theme: gitea-dark
+        gitea_custom_ui_show_user_email: false
+        gitea_custom_ui_search_repo_description: false
+        gitea_custom_ui_max_display_file_size: 4194304
+        gitea_custom_ui_reactions: "+1, -1, eyes"
+        gitea_custom_ui_default_show_full_name: true
+        gitea_custom_ui_explore_paging_num: 11
+        gitea_custom_ui_issue_paging_num: 12
+        gitea_custom_ui_members_paging_num: 13
+        gitea_custom_ui_feed_max_commit_num: 6
+        gitea_custom_ui_feed_paging_num: 14
+        gitea_custom_ui_graph_max_commit_num: 101
+        gitea_custom_picture_gravatar_source: duoshuo
+        gitea_custom_picture_disable_gravatar: true
+        gitea_custom_picture_enable_federated_avatar: false
+        gitea_custom_markup_math_enabled: false
+        gitea_custom_markup_external_renderers:
+          - name: molecule
+            file_extensions: .molecule
+            render_command: cat

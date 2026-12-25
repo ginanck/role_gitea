@@ -1,0 +1,143 @@
+---
+- name: Verify the names of the settings
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    role_dir: "{{ playbook_dir }}/../.."
+    default_names: >-
+      {{ lookup('file', role_dir ~ '/defaults/main.yml')
+         | regex_findall('(?m)^(gitea_custom_[a-z0-9_]+):') }}
+    readme_names: >-
+      {{ lookup('file', role_dir ~ '/README.md')
+         | regex_findall('`(gitea_custom_[a-z0-9_]+)`') }}
+    declared_names: >-
+      {{ (lookup('file', role_dir ~ '/meta/argument_specs.yml') | from_yaml).argument_specs.main.options
+         | select('match', 'gitea_custom_') }}
+  tasks:
+    # The pattern is written so that it does not match itself.
+    - name: Search the role for old names
+      ansible.builtin.command:
+        argv:
+          - grep
+          - -rnE
+          - "gitea_(ui|picture|markup)_[a-z]|gitea_(app)_name|gitea_server_(landing)_page|\
+            gitea_custom_(logo|favicon|apple|themes|footer_template|templates_src|public_files_src)"
+          - --exclude-dir=.git
+          - --exclude-dir=.ansible
+          - --exclude-dir=dependency
+          - "{{ role_dir }}"
+      register: old_names
+      changed_when: false
+      failed_when: old_names.rc > 1
+
+    - name: test_ans002_ac1_no_old_name_is_left
+      ansible.builtin.assert:
+        that: old_names.stdout_lines | length == 0
+        fail_msg: "{{ old_names.stdout_lines }}"
+
+    - name: test_ans002_ac4_every_setting_is_documented_and_declared
+      ansible.builtin.assert:
+        that:
+          - default_names | length > 0
+          - default_names | symmetric_difference(readme_names) | length == 0
+          - default_names | symmetric_difference(declared_names) | length == 0
+        fail_msg: >-
+          README: {{ default_names | symmetric_difference(readme_names) }},
+          argument_specs: {{ default_names | symmetric_difference(declared_names) }}
+
+- name: Verify the server
+  hosts: all
+  become: true
+  vars:
+    expected_settings:
+      global:
+        APP_NAME: Molecule Git
+      server:
+        LANDING_PAGE: explore
+      service.explore:
+        DISABLE_USERS_PAGE: "true"
+        DISABLE_ORGANIZATIONS_PAGE: "true"
+        DISABLE_CODE_PAGE: "true"
+      ui:
+        THEMES: gitea-dark,gitea-light
+        DEFAULT_THEME: gitea-dark
+        SHOW_USER_EMAIL: "false"
+        SEARCH_REPO_DESCRIPTION: "false"
+        MAX_DISPLAY_FILE_SIZE: "4194304"
+        REACTIONS: "+1, -1, eyes"
+        DEFAULT_SHOW_FULL_NAME: "true"
+        EXPLORE_PAGING_NUM: "11"
+        ISSUE_PAGING_NUM: "12"
+        MEMBERS_PAGING_NUM: "13"
+        FEED_MAX_COMMIT_NUM: "6"
+        FEED_PAGING_NUM: "14"
+        GRAPH_MAX_COMMIT_NUM: "101"
+      picture:
+        GRAVATAR_SOURCE: duoshuo
+        DISABLE_GRAVATAR: "true"
+        ENABLE_FEDERATED_AVATAR: "false"
+      markdown:
+        ENABLE_MATH: "false"
+      markup.molecule:
+        FILE_EXTENSIONS: .molecule
+        RENDER_COMMAND: cat
+  tasks:
+    - name: Read the settings
+      ansible.builtin.script:
+        cmd: files/read_settings.py /etc/gitea/app.ini
+        executable: python3
+      register: settings
+      changed_when: false
+
+    - name: test_ans002_ac2_settings_are_written_under_their_section
+      ansible.builtin.assert:
+        that: written | combine(item.value) == written
+        fail_msg: "Expected {{ item.value }}, found {{ written }}"
+        quiet: true
+      vars:
+        written: "{{ (settings.stdout | from_json)[item.key] | default({}) }}"
+      loop: "{{ expected_settings | dict2items }}"
+      loop_control:
+        label: "{{ item.key }}"
+
+    - name: Render a formula
+      ansible.builtin.uri:
+        url: "{{ test_url }}/api/v1/markdown"
+        method: POST
+        user: "{{ test_admin }}"
+        password: "{{ test_password }}"
+        force_basic_auth: true
+        body_format: json
+        body: { Text: "$a+b$", Mode: gfm }
+        return_content: true
+      register: formula
+
+    - name: test_ans002_formulas_stay_text_when_math_is_off
+      ansible.builtin.assert:
+        that: "'$a+b$' in formula.content"
+        fail_msg: "{{ formula.content }}"
+
+    - name: Open the address of the server without signing in
+      ansible.builtin.uri:
+        url: "{{ test_url }}/"
+        return_content: true
+      register: first_page
+
+    - name: test_ans002_ac5_visitor_lands_on_the_public_repositories
+      ansible.builtin.assert:
+        that:
+          - first_page.url is search('/explore/repos$')
+          - "'open-project' in first_page.content"
+          - "'hidden-project' not in first_page.content"
+        fail_msg: "Landed on {{ first_page.url }}"
+
+    - name: test_ans002_ac6_hidden_lists_are_not_shown
+      ansible.builtin.uri:
+        url: "{{ test_url }}/explore/{{ item.page }}"
+        status_code: "{{ item.status }}"
+      loop:
+        - { page: users, status: 404 }
+        - { page: organizations, status: 404 }
+        - { page: code, status: 404 }
+        - { page: repos, status: 200 }

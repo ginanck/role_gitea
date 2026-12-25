@@ -47,7 +47,6 @@ Install and configure [Gitea](https://gitea.io/) — a self-hosted Git service.
 |----------|---------|-------------|
 | `gitea_user` | `gitea` | System user |
 | `gitea_group` | `gitea` | System group |
-| `gitea_app_name` | `Gitea: Git with a cup of tea` | Application name in title/footer |
 | `gitea_dir` | `/opt/gitea` | Base installation directory |
 | `gitea_config_dir` | `/etc/gitea` | Configuration directory |
 | `gitea_data_dir` | `/var/lib/gitea` | Data directory |
@@ -213,28 +212,98 @@ Configure one or more LDAP sources via `gitea_ldap_sources` list. Each item supp
 | `gitea_admin_user` | `{}` | Admin user dict: `username`, `password`, `email` |
 | `gitea_local_users` | `[]` | List of local users to create/remove |
 
-### UI & Themes
+### Customization
+
+Every name is `gitea_custom_<kind>_<setting>`, so the name shows what a setting
+changes. Paths of files and directories are on the Ansible controller.
+
+<!-- BEGIN customization -->
+
+#### General
+
+Site name, first page and the directory for custom files.
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `gitea_ui_themes` | `gitea-auto,gitea-light,gitea-dark` | Available themes |
-| `gitea_ui_default_theme` | `gitea-auto` | Default theme |
-| `gitea_ui_reactions` | `+1,-1,laugh,...` | Available reaction emojis |
-| `gitea_ui_max_display_file_size` | `8388608` | Max file size for inline display |
+| `gitea_custom_dir` | `{{ gitea_data_dir }}/custom` | Directory on the server that holds all custom files |
+| `gitea_custom_app_name` | `Gitea: Git with a cup of tea` | Name of the site, shown in page titles |
+| `gitea_custom_server_landing_page` | `home` | First page for visitors who are not signed in: `home`, `explore`, `organizations`, `login` or a path such as `/my-org` |
 
-### Custom Branding
+#### Branding
+
+Local image files on the Ansible controller. Empty keeps the image of Gitea.
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `gitea_custom_logo_svg` | `""` | Path to custom logo.svg |
-| `gitea_custom_logo_png` | `""` | Path to custom logo.png |
-| `gitea_custom_favicon_svg` | `""` | Path to custom favicon.svg |
-| `gitea_custom_favicon_png` | `""` | Path to custom favicon.png |
-| `gitea_custom_apple_touch_icon` | `""` | Path to custom apple-touch-icon.png |
-| `gitea_custom_footer_template` | `""` | Path to custom footer template |
-| `gitea_custom_themes` | `[]` | CSS themes to download: `[{name, url}]` |
-| `gitea_custom_public_files_src` | `""` | Directory to copy to public/assets/ |
-| `gitea_custom_templates_src` | `""` | Directory to copy to templates/ |
+| `gitea_custom_branding_logo_svg` | `""` | Logo in the menu and on the home page |
+| `gitea_custom_branding_logo_png` | `""` | Logo for link previews and mails |
+| `gitea_custom_branding_favicon_svg` | `""` | Browser tab icon |
+| `gitea_custom_branding_favicon_png` | `""` | Browser tab icon for browsers without SVG support |
+| `gitea_custom_branding_apple_touch_icon` | `""` | Icon for the home screen of Apple devices (PNG) |
+
+#### Themes
+
+Colours and styles.
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `gitea_custom_theme_files` | `[]` | Themes to install, see "Install a theme" |
+| `gitea_custom_ui_themes` | `gitea-auto,gitea-light,gitea-dark` | Comma-separated themes that users may choose; empty allows every installed theme |
+| `gitea_custom_ui_default_theme` | `gitea-auto` | Theme for visitors and for users who did not choose one |
+
+#### Page parts
+
+Links, notice and own page templates.
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `gitea_custom_template_footer` | `""` | Local template file with own footer links; not together with the list of footer links |
+| `gitea_custom_template_src` | `""` | Local directory with own page templates, copied to `templates/` |
+
+#### Interface
+
+Behaviour of lists, icons and reactions.
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `gitea_custom_ui_show_user_email` | `true` | Show e-mail addresses on the list of users |
+| `gitea_custom_ui_default_show_full_name` | `false` | Show full names instead of user names |
+| `gitea_custom_ui_search_repo_description` | `true` | Search in descriptions of repositories too |
+| `gitea_custom_ui_max_display_file_size` | `8388608` | Largest file, in bytes, that is shown in the browser |
+| `gitea_custom_ui_reactions` | `+1, -1, laugh, hooray, confused, heart, rocket, eyes` | Reactions on issues and comments |
+| `gitea_custom_ui_explore_paging_num` | `20` | Repositories on one explore page |
+| `gitea_custom_ui_issue_paging_num` | `20` | Issues on one page |
+| `gitea_custom_ui_members_paging_num` | `20` | Organization members on one page |
+| `gitea_custom_ui_feed_max_commit_num` | `5` | Commits in one activity entry |
+| `gitea_custom_ui_feed_paging_num` | `20` | Entries in the activity list |
+| `gitea_custom_ui_graph_max_commit_num` | `100` | Commits in the commit graph |
+
+#### Avatars
+
+Where pictures of users come from.
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `gitea_custom_picture_gravatar_source` | `gravatar` | Avatar service: `gravatar`, `duoshuo` or an address |
+| `gitea_custom_picture_disable_gravatar` | `false` | Use only avatars stored on this server |
+| `gitea_custom_picture_enable_federated_avatar` | `true` | Look up avatars at the mail domain of the user (Libravatar) |
+
+#### File rendering
+
+Formulas and extra file types.
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `gitea_custom_markup_math_enabled` | `true` | Render mathematical formulas |
+| `gitea_custom_markup_external_renderers` | `[]` | Programs that render more file types: `[{name, file_extensions, render_command, is_input_file, enabled}]` |
+
+#### Public files
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `gitea_custom_public_src` | `""` | Local directory with own files, copied to `public/assets/` |
+
+<!-- END customization -->
 
 ### Features
 
@@ -251,7 +320,6 @@ Configure one or more LDAP sources via `gitea_ldap_sources` list. Each item supp
 | `gitea_openid_enable_openid_signin` | `false` | Enable OpenID sign-in |
 | `gitea_proxy_enabled` | `false` | Enable outbound proxy |
 | `gitea_cron_enabled` | `true` | Enable cron jobs |
-| `gitea_markup_math_enabled` | `true` | Enable math rendering |
 | `gitea_extra_config` | `{}` | Extra app.ini sections (dict of dicts) |
 
 ### Systemd Hardening
@@ -317,7 +385,7 @@ See [defaults/main.yml](defaults/main.yml) for the complete list of 100+ variabl
       tags: gitea
       vars:
         gitea_version: "1.23.4"
-        gitea_app_name: "ACME Git Portal"
+        gitea_custom_app_name: "ACME Git Portal"
         gitea_server_domain: "git.acme.com"
         gitea_server_root_url: "https://git.acme.com/"
 
@@ -358,14 +426,14 @@ See [defaults/main.yml](defaults/main.yml) for the complete list of 100+ variabl
         gitea_service_allow_only_external_registration: true
 
         # Custom branding
-        gitea_custom_logo_svg: "files/gitea/acme-logo.svg"
-        gitea_custom_favicon_png: "files/gitea/acme-favicon.png"
-        gitea_custom_footer_template: "files/gitea/acme_footer.tmpl"
-        gitea_custom_themes:
+        gitea_custom_branding_logo_svg: "files/gitea/acme-logo.svg"
+        gitea_custom_branding_favicon_png: "files/gitea/acme-favicon.png"
+        gitea_custom_template_footer: "files/gitea/acme_footer.tmpl"
+        gitea_custom_theme_files:
           - name: acme-dark
             url: "https://cdn.acme.com/gitea/acme-dark.css"
-        gitea_ui_themes: "gitea-auto,gitea-light,gitea-dark,acme-dark"
-        gitea_ui_default_theme: "acme-dark"
+        gitea_custom_ui_themes: "gitea-auto,gitea-light,gitea-dark,acme-dark"
+        gitea_custom_ui_default_theme: "acme-dark"
 
         # Features
         gitea_mailer_enabled: true

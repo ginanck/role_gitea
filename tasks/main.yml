@@ -60,13 +60,13 @@
 - name: Deploy Custom Branding and Themes
   ansible.builtin.include_tasks: customize.yml
   when: >-
-    (gitea_custom_logo_svg or gitea_custom_logo_png or
-     gitea_custom_favicon_svg or gitea_custom_favicon_png or
-     gitea_custom_apple_touch_icon or
-     gitea_custom_footer_template or
-     gitea_custom_themes | length > 0 or
-     gitea_custom_public_files_src or
-     gitea_custom_templates_src) | bool
+    (gitea_custom_branding_logo_svg or gitea_custom_branding_logo_png or
+     gitea_custom_branding_favicon_svg or gitea_custom_branding_favicon_png or
+     gitea_custom_branding_apple_touch_icon or
+     gitea_custom_template_footer or
+     gitea_custom_theme_files | length > 0 or
+     gitea_custom_public_src or
+     gitea_custom_template_src) | bool
 
 - name: Configure Scheduled Backups
   ansible.builtin.include_tasks: backup.yml

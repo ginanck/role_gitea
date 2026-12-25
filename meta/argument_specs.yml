@@ -1,5 +1,5 @@
 ---
-# Only the variables that the version upgrade uses are declared so far.
+# The variables of the version upgrade and of the customization are declared so far.
 argument_specs:
   main:
     short_description: Install, configure and upgrade Gitea
@@ -37,3 +37,126 @@ argument_specs:
         type: bool
         default: false
         description: Allow migrations from private addresses (release 28 and later).
+      # BEGIN customization
+      gitea_custom_dir:
+        type: path
+        description: "Directory on the server that holds all custom files."
+      gitea_custom_app_name:
+        type: str
+        default: "Gitea: Git with a cup of tea"
+        description: "Name of the site, shown in page titles."
+      gitea_custom_server_landing_page:
+        type: str
+        default: "home"
+        description: "First page for visitors who are not signed in: 'home', 'explore', 'organizations', 'login' or a path such as '/my-org'."
+      gitea_custom_branding_logo_svg:
+        type: str
+        default: ""
+        description: "Logo in the menu and on the home page."
+      gitea_custom_branding_logo_png:
+        type: str
+        default: ""
+        description: "Logo for link previews and mails."
+      gitea_custom_branding_favicon_svg:
+        type: str
+        default: ""
+        description: "Browser tab icon."
+      gitea_custom_branding_favicon_png:
+        type: str
+        default: ""
+        description: "Browser tab icon for browsers without SVG support."
+      gitea_custom_branding_apple_touch_icon:
+        type: str
+        default: ""
+        description: "Icon for the home screen of Apple devices (PNG)."
+      gitea_custom_theme_files:
+        type: list
+        elements: dict
+        default: []
+        description: "Themes to install, see \"Install a theme\"."
+      gitea_custom_ui_themes:
+        type: str
+        default: "gitea-auto,gitea-light,gitea-dark"
+        description: "Comma-separated themes that users may choose; empty allows every installed theme."
+      gitea_custom_ui_default_theme:
+        type: str
+        default: "gitea-auto"
+        description: "Theme for visitors and for users who did not choose one."
+      gitea_custom_template_footer:
+        type: str
+        default: ""
+        description: "Local template file with own footer links; not together with the list of footer links."
+      gitea_custom_template_src:
+        type: str
+        default: ""
+        description: "Local directory with own page templates, copied to 'templates/'."
+      gitea_custom_ui_show_user_email:
+        type: bool
+        default: true
+        description: "Show e-mail addresses on the list of users."
+      gitea_custom_ui_default_show_full_name:
+        type: bool
+        default: false
+        description: "Show full names instead of user names."
+      gitea_custom_ui_search_repo_description:
+        type: bool
+        default: true
+        description: "Search in descriptions of repositories too."
+      gitea_custom_ui_max_display_file_size:
+        type: int
+        default: 8388608
+        description: "Largest file, in bytes, that is shown in the browser."
+      gitea_custom_ui_reactions:
+        type: str
+        default: "+1, -1, laugh, hooray, confused, heart, rocket, eyes"
+        description: "Reactions on issues and comments."
+      gitea_custom_ui_explore_paging_num:
+        type: int
+        default: 20
+        description: "Repositories on one explore page."
+      gitea_custom_ui_issue_paging_num:
+        type: int
+        default: 20
+        description: "Issues on one page."
+      gitea_custom_ui_members_paging_num:
+        type: int
+        default: 20
+        description: "Organization members on one page."
+      gitea_custom_ui_feed_max_commit_num:
+        type: int
+        default: 5
+        description: "Commits in one activity entry."
+      gitea_custom_ui_feed_paging_num:
+        type: int
+        default: 20
+        description: "Entries in the activity list."
+      gitea_custom_ui_graph_max_commit_num:
+        type: int
+        default: 100
+        description: "Commits in the commit graph."
+      gitea_custom_picture_gravatar_source:
+        type: str
+        default: "gravatar"
+        description: "Avatar service: 'gravatar', 'duoshuo' or an address."
+      gitea_custom_picture_disable_gravatar:
+        type: bool
+        default: false
+        description: "Use only avatars stored on this server."
+      gitea_custom_picture_enable_federated_avatar:
+        type: bool
+        default: true
+        description: "Look up avatars at the mail domain of the user (Libravatar)."
+      gitea_custom_markup_math_enabled:
+        type: bool
+        default: true
+        description: "Render mathematical formulas."
+      gitea_custom_markup_external_renderers:
+        type: list
+        elements: dict
+        default: []
+        description: "Programs that render more file types: '[{name, file_extensions, render_command, is_input_file, enabled}]'."
+      gitea_custom_public_src:
+        type: str
+        default: ""
+        description: "Local directory with own files, copied to 'public/assets/'."
+      # END customization
