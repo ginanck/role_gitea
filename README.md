@@ -250,6 +250,7 @@ Local image files on the Ansible controller. Empty keeps the image of Gitea.
 | `gitea_custom_branding_favicon_svg` | `""` | Browser tab icon |
 | `gitea_custom_branding_favicon_png` | `""` | Browser tab icon for browsers without SVG support |
 | `gitea_custom_branding_apple_touch_icon` | `""` | Icon for the home screen of Apple devices (PNG) |
+| `gitea_custom_branding_avatar_default_png` | `""` | Picture of users who have no avatar |
 
 #### Themes
 
@@ -258,7 +259,8 @@ Colours and styles.
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `gitea_custom_theme_files` | `[]` | Themes to install, see "Install a theme" |
-| `gitea_custom_ui_themes` | `gitea-auto,gitea-light,gitea-dark` | Comma-separated themes that users may choose; empty allows every installed theme |
+| `gitea_custom_theme_css` | `""` | Extra style rules (CSS text) for every page |
+| `gitea_custom_ui_themes` | `""` | Comma-separated themes that users may choose; empty allows every installed theme |
 | `gitea_custom_ui_default_theme` | `gitea-auto` | Theme for visitors and for users who did not choose one |
 
 #### Page parts
@@ -314,6 +316,22 @@ Formulas and extra file types.
 | `gitea_custom_public_src` | `""` | Local directory with own files, copied to `public/assets/` |
 
 <!-- END customization -->
+
+#### Install a theme
+
+A theme is a CSS file from the controller, or from an address together with a
+checksum. `name` is without the `theme-` prefix. Users choose a theme under
+Settings > Appearance.
+
+```yaml
+gitea_custom_theme_files:
+  - name: acme
+    src: files/gitea/theme-acme.css
+  - name: acme-dark
+    url: https://example.com/theme-acme-dark.css
+    checksum: "sha256:<checksum of the file>"
+gitea_custom_ui_default_theme: acme
+```
 
 ### Features
 
@@ -442,7 +460,7 @@ See [defaults/main.yml](defaults/main.yml) for the complete list of 100+ variabl
         gitea_custom_theme_files:
           - name: acme-dark
             url: "https://cdn.acme.com/gitea/acme-dark.css"
-        gitea_custom_ui_themes: "gitea-auto,gitea-light,gitea-dark,acme-dark"
+            checksum: "sha256:<checksum of the file>"
         gitea_custom_ui_default_theme: "acme-dark"
 
         # Features

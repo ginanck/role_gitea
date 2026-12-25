@@ -1,5 +1,60 @@
 ---
-- name: Refused input and single settings
+- name: Single settings and refused input
   hosts: all
   become: true
-  tasks: []
+  tasks:
+    - name: Run the role with a logo as the only file
+      ansible.builtin.include_role:
+        name: role_gitea
+      vars:
+        gitea_custom_branding_logo_svg: files/logo.svg
+        gitea_custom_ui_themes: gitea-dark,gitea-light
+        gitea_custom_ui_default_theme: gitea-dark
+
+    - name: Download the logo
+      ansible.builtin.uri:
+        url: "{{ test_url }}/assets/img/logo.svg"
+        return_content: true
+      register: logo
+
+    - name: test_ans002_ac8_a_logo_alone_is_served
+      ansible.builtin.assert:
+        that: logo.content | trim == lookup('file', 'files/logo.svg') | trim
+        fail_msg: "{{ logo.content[:200] }}"
+
+    - name: Read the settings
+      ansible.builtin.script:
+        cmd: files/read_settings.py /etc/gitea/app.ini
+        executable: python3
+      register: settings
+      changed_when: false
+
+    - name: test_ans002_ac2_list_of_themes_is_written
+      ansible.builtin.assert:
+        that: (settings.stdout | from_json).ui.THEMES == 'gitea-dark,gitea-light'
+
+    # The converge play downloads a theme from this address.
+    - name: Create the directory of the web server
+      ansible.builtin.file:
+        path: /var/tmp/web
+        state: directory
+        mode: "0755"
+
+    - name: Publish a theme
+      ansible.builtin.copy:
+        src: files/theme-remote.css
+        dest: /var/tmp/web/theme-remote.css
+        mode: "0644"
+
+    - name: Start a web server for the theme
+      ansible.builtin.shell:
+        cmd: >-
+          systemctl is-active --quiet test-web || systemd-run --unit test-web --collect
+          python3 -m http.server 8099 --bind 127.0.0.1 --directory /var/tmp/web
+      changed_when: true
+
+    - name: Wait for the web server
+      ansible.builtin.wait_for:
+        port: 8099
+        host: 127.0.0.1
+        timeout: 30

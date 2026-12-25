@@ -10,8 +10,21 @@
         gitea_custom_explore_disable_users_page: true
         gitea_custom_explore_disable_organizations_page: true
         gitea_custom_explore_disable_code_page: true
-        gitea_custom_ui_themes: gitea-dark,gitea-light
-        gitea_custom_ui_default_theme: gitea-dark
+        gitea_custom_branding_logo_svg: files/logo.svg
+        gitea_custom_branding_logo_png: files/image.png
+        gitea_custom_branding_favicon_svg: files/logo.svg
+        gitea_custom_branding_favicon_png: files/image.png
+        gitea_custom_branding_apple_touch_icon: files/image.png
+        gitea_custom_branding_avatar_default_png: files/image.png
+        gitea_custom_theme_files:
+          - name: molecule-own
+            src: files/theme-own.css
+          - name: molecule-remote
+            url: http://127.0.0.1:8099/theme-remote.css
+            checksum: "sha256:{{ lookup('file', 'files/theme-remote.css', rstrip=false) | hash('sha256') }}"
+        gitea_custom_theme_css: |
+          .page-footer { outline: 1px solid #123456; }
+        gitea_custom_ui_default_theme: molecule-own
         gitea_custom_ui_show_user_email: false
         gitea_custom_ui_search_repo_description: false
         gitea_custom_ui_max_display_file_size: 4194304

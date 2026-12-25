@@ -464,10 +464,12 @@ gitea_custom_branding_logo_png: ""
 gitea_custom_branding_favicon_svg: ""
 gitea_custom_branding_favicon_png: ""
 gitea_custom_branding_apple_touch_icon: ""
+gitea_custom_branding_avatar_default_png: ""
 
 # Themes
 gitea_custom_theme_files: []
-gitea_custom_ui_themes: "gitea-auto,gitea-light,gitea-dark"
+gitea_custom_theme_css: ""
+gitea_custom_ui_themes: ""
 gitea_custom_ui_default_theme: "gitea-auto"
 
 # Page parts

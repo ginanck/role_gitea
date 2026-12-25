@@ -1,120 +1,29 @@
 ---
-# tasks/customize.yml — Deploy custom logos, themes, templates, and public files
+# tasks/customize.yml — Put the custom files in place. Gitea reads them when it
+# starts, so this runs before the service task.
 
-# ---- Custom Logos & Favicons ----
-
-- name: Create Custom Logo Directory
+- name: Create the Directories of Custom Files
   ansible.builtin.file:
-    path: "{{ gitea_custom_dir }}/public/assets/img"
+    path: "{{ gitea_custom_dir }}/{{ item.path }}"
     state: directory
     owner: "{{ gitea_user }}"
     group: "{{ gitea_group }}"
     mode: "0750"
-  when: >-
-    gitea_custom_branding_logo_svg or gitea_custom_branding_logo_png or
-    gitea_custom_branding_favicon_svg or gitea_custom_branding_favicon_png or
-    gitea_custom_branding_apple_touch_icon
-
-- name: Deploy Custom Logo SVG
-  ansible.builtin.copy:
-    src: "{{ gitea_custom_branding_logo_svg }}"
-    dest: "{{ gitea_custom_dir }}/public/assets/img/logo.svg"
-    owner: "{{ gitea_user }}"
-    group: "{{ gitea_group }}"
-    mode: "0644"
-  when: gitea_custom_branding_logo_svg | length > 0
-  notify: restart gitea
-
-- name: Deploy Custom Logo PNG
-  ansible.builtin.copy:
-    src: "{{ gitea_custom_branding_logo_png }}"
-    dest: "{{ gitea_custom_dir }}/public/assets/img/logo.png"
-    owner: "{{ gitea_user }}"
-    group: "{{ gitea_group }}"
-    mode: "0644"
-  when: gitea_custom_branding_logo_png | length > 0
-  notify: restart gitea
-
-- name: Deploy Custom Favicon SVG
-  ansible.builtin.copy:
-    src: "{{ gitea_custom_branding_favicon_svg }}"
-    dest: "{{ gitea_custom_dir }}/public/assets/img/favicon.svg"
-    owner: "{{ gitea_user }}"
-    group: "{{ gitea_group }}"
-    mode: "0644"
-  when: gitea_custom_branding_favicon_svg | length > 0
-  notify: restart gitea
-
-- name: Deploy Custom Favicon PNG
-  ansible.builtin.copy:
-    src: "{{ gitea_custom_branding_favicon_png }}"
-    dest: "{{ gitea_custom_dir }}/public/assets/img/favicon.png"
-    owner: "{{ gitea_user }}"
-    group: "{{ gitea_group }}"
-    mode: "0644"
-  when: gitea_custom_branding_favicon_png | length > 0
-  notify: restart gitea
-
-- name: Deploy Custom Apple Touch Icon
-  ansible.builtin.copy:
-    src: "{{ gitea_custom_branding_apple_touch_icon }}"
-    dest: "{{ gitea_custom_dir }}/public/assets/img/apple-touch-icon.png"
-    owner: "{{ gitea_user }}"
-    group: "{{ gitea_group }}"
-    mode: "0644"
-  when: gitea_custom_branding_apple_touch_icon | length > 0
-  notify: restart gitea
-
-# ---- Custom Footer Template ----
-
-- name: Create Custom Footer Template Directory
-  ansible.builtin.file:
-    path: "{{ gitea_custom_dir }}/templates/custom"
-    state: directory
-    owner: "{{ gitea_user }}"
-    group: "{{ gitea_group }}"
-    mode: "0750"
-  when: gitea_custom_template_footer | length > 0
-
-- name: Deploy Custom Footer Template
-  ansible.builtin.copy:
-    src: "{{ gitea_custom_template_footer }}"
-    dest: "{{ gitea_custom_dir }}/templates/custom/extra_links_footer.tmpl"
-    owner: "{{ gitea_user }}"
-    group: "{{ gitea_group }}"
-    mode: "0644"
-  when: gitea_custom_template_footer | length > 0
-  notify: restart gitea
-
-# ---- Custom CSS Themes ----
-
-- name: Create Custom CSS Directory
-  ansible.builtin.file:
-    path: "{{ gitea_custom_dir }}/public/css"
-    state: directory
-    owner: "{{ gitea_user }}"
-    group: "{{ gitea_group }}"
-    mode: "0750"
-  when: gitea_custom_theme_files | length > 0
-
-- name: Download Custom CSS Themes
-  ansible.builtin.get_url:
-    url: "{{ item.url }}"
-    dest: "{{ gitea_custom_dir }}/public/css/theme-{{ item.name }}.css"
-    owner: "{{ gitea_user }}"
-    group: "{{ gitea_group }}"
-    mode: "0644"
-    timeout: 60
-  loop: "{{ gitea_custom_theme_files }}"
+  loop:
+    - path: public/assets/img
+      needed: "{{ gitea_customization_files | selectattr('dest', 'match', 'public/assets/img/') | length > 0 }}"
+    - path: public/assets/css
+      needed: "{{ gitea_custom_theme_files | length > 0 or gitea_custom_theme_css | length > 0 }}"
+    - path: templates/custom
+      needed: "{{ gitea_customization_files | selectattr('dest', 'match', 'templates/') | length > 0
+                  or gitea_customization_page_parts | selectattr('used') | length > 0 }}"
   loop_control:
-    label: "{{ item.name }}"
-  notify: restart gitea
+    label: "{{ item.path }}"
+  when: item.needed | bool
 
-# ---- Custom Public Files ----
-
-- name: Deploy Custom Public Files
+- name: Copy Own Public Files
   ansible.builtin.copy:
-    src: "{{ gitea_custom_public_src }}"
+    src: "{{ gitea_custom_public_src | regex_replace('/*$', '') }}/"
     dest: "{{ gitea_custom_dir }}/public/assets/"
     owner: "{{ gitea_user }}"
     group: "{{ gitea_group }}"
@@ -123,15 +32,103 @@
   when: gitea_custom_public_src | length > 0
   notify: restart gitea
 
-# ---- Custom Templates Directory ----
-
-- name: Deploy Custom Templates
+- name: Copy Own Page Templates
   ansible.builtin.copy:
-    src: "{{ gitea_custom_template_src }}"
+    src: "{{ gitea_custom_template_src | regex_replace('/*$', '') }}/"
     dest: "{{ gitea_custom_dir }}/templates/"
     owner: "{{ gitea_user }}"
     group: "{{ gitea_group }}"
     mode: "0644"
     directory_mode: "0750"
   when: gitea_custom_template_src | length > 0
+  notify: restart gitea
+
+- name: Copy Single Custom Files
+  ansible.builtin.copy:
+    src: "{{ item.src }}"
+    dest: "{{ gitea_custom_dir }}/{{ item.dest }}"
+    owner: "{{ gitea_user }}"
+    group: "{{ gitea_group }}"
+    mode: "0644"
+  loop: "{{ gitea_customization_files }}"
+  loop_control:
+    label: "{{ item.dest }}"
+  notify: restart gitea
+
+# ---- Themes ----
+
+- name: Copy Themes From the Controller
+  ansible.builtin.copy:
+    src: "{{ item.src }}"
+    dest: "{{ gitea_custom_dir }}/public/assets/css/theme-{{ item.name }}.css"
+    owner: "{{ gitea_user }}"
+    group: "{{ gitea_group }}"
+    mode: "0644"
+  loop: "{{ gitea_custom_theme_files | selectattr('src', 'defined') }}"
+  loop_control:
+    label: "{{ item.name }}"
+  notify: restart gitea
+
+- name: Download Themes
+  ansible.builtin.get_url:
+    url: "{{ item.url }}"
+    checksum: "{{ item.checksum }}"
+    dest: "{{ gitea_custom_dir }}/public/assets/css/theme-{{ item.name }}.css"
+    owner: "{{ gitea_user }}"
+    group: "{{ gitea_group }}"
+    mode: "0644"
+    timeout: 60
+  loop: "{{ gitea_custom_theme_files | selectattr('url', 'defined') }}"
+  loop_control:
+    label: "{{ item.name }}"
+  notify: restart gitea
+
+- name: Write the Extra Style Rules
+  ansible.builtin.copy:
+    content: "{{ gitea_custom_theme_css | trim }}\n"
+    dest: "{{ gitea_custom_dir }}/public/assets/css/{{ gitea_customization_css_file }}"
+    owner: "{{ gitea_user }}"
+    group: "{{ gitea_group }}"
+    mode: "0644"
+  when: gitea_custom_theme_css | length > 0
+  notify: restart gitea
+
+- name: Remove the Extra Style Rules When They Are Empty
+  ansible.builtin.file:
+    path: "{{ gitea_custom_dir }}/public/assets/css/{{ gitea_customization_css_file }}"
+    state: absent
+  when: gitea_custom_theme_css | length == 0
+  notify: restart gitea
+
+# ---- Parts of every page ----
+# These files are written by the role and carry a marker. A file without the
+# marker was placed by the operator and is never removed.
+
+- name: Find Page Parts That Are No Longer Set
+  ansible.builtin.find:
+    paths: "{{ gitea_custom_dir }}/templates/custom"
+    patterns: "{{ gitea_customization_page_parts | rejectattr('used') | map(attribute='name') }}"
+    contains: ".*{{ gitea_customization_marker }}"
+  register: gitea_customization_unused
+  when: gitea_customization_page_parts | rejectattr('used') | length > 0
+
+- name: Remove Page Parts That Are No Longer Set
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ gitea_customization_unused.files | default([]) }}"
+  loop_control:
+    label: "{{ item.path }}"
+  notify: restart gitea
+
+- name: Write Page Parts
+  ansible.builtin.template:
+    src: "custom/{{ item.name }}.j2"
+    dest: "{{ gitea_custom_dir }}/templates/custom/{{ item.name }}"
+    owner: "{{ gitea_user }}"
+    group: "{{ gitea_group }}"
+    mode: "0644"
+  loop: "{{ gitea_customization_page_parts | selectattr('used') }}"
+  loop_control:
+    label: "{{ item.name }}"
   notify: restart gitea

@@ -39,6 +39,9 @@
 - name: Deploy Gitea Configuration
   ansible.builtin.include_tasks: configure.yml
 
+- name: Deploy Custom Files
+  ansible.builtin.include_tasks: customize.yml
+
 - name: Deploy Gitea Systemd Service
   ansible.builtin.include_tasks: install_systemd.yml
 
@@ -52,21 +55,14 @@
   ansible.builtin.include_tasks: restore.yml
   when: gitea_restore_enabled | bool
 
+- name: Deploy Custom Files Again After a Restore
+  ansible.builtin.include_tasks: customize.yml
+  when: gitea_restore_enabled | bool
+
 - name: Harden Gitea Host Firewall
   ansible.builtin.include_tasks: harden_firewall.yml
   when: gitea_firewall_enabled | bool
   tags: [gitea, harden, firewall]
-
-- name: Deploy Custom Branding and Themes
-  ansible.builtin.include_tasks: customize.yml
-  when: >-
-    (gitea_custom_branding_logo_svg or gitea_custom_branding_logo_png or
-     gitea_custom_branding_favicon_svg or gitea_custom_branding_favicon_png or
-     gitea_custom_branding_apple_touch_icon or
-     gitea_custom_template_footer or
-     gitea_custom_theme_files | length > 0 or
-     gitea_custom_public_src or
-     gitea_custom_template_src) | bool
 
 - name: Configure Scheduled Backups
   ansible.builtin.include_tasks: backup.yml

@@ -81,14 +81,22 @@ argument_specs:
         type: str
         default: ""
         description: "Icon for the home screen of Apple devices (PNG)."
+      gitea_custom_branding_avatar_default_png:
+        type: str
+        default: ""
+        description: "Picture of users who have no avatar."
       gitea_custom_theme_files:
         type: list
         elements: dict
         default: []
         description: "Themes to install, see \"Install a theme\"."
+      gitea_custom_theme_css:
+        type: str
+        default: ""
+        description: "Extra style rules (CSS text) for every page."
       gitea_custom_ui_themes:
         type: str
-        default: "gitea-auto,gitea-light,gitea-dark"
+        default: ""
         description: "Comma-separated themes that users may choose; empty allows every installed theme."
       gitea_custom_ui_default_theme:
         type: str

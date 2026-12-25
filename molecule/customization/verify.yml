@@ -60,8 +60,7 @@
         DISABLE_ORGANIZATIONS_PAGE: "true"
         DISABLE_CODE_PAGE: "true"
       ui:
-        THEMES: gitea-dark,gitea-light
-        DEFAULT_THEME: gitea-dark
+        DEFAULT_THEME: molecule-own
         SHOW_USER_EMAIL: "false"
         SEARCH_REPO_DESCRIPTION: "false"
         MAX_DISPLAY_FILE_SIZE: "4194304"
@@ -143,3 +142,68 @@
       ansible.builtin.assert:
         that: explore_pages.results | map(attribute='url') | unique == [test_url ~ '/explore/repos']
         fail_msg: "{{ explore_pages.results | map(attribute='url') }}"
+
+    - name: Download the images and themes
+      ansible.builtin.get_url:
+        url: "{{ test_url }}/assets/{{ item.path }}"
+        dest: "/var/tmp/served-{{ item.path | basename }}"
+        mode: "0644"
+        force: true
+      loop: &served
+        - { path: img/logo.svg, file: logo.svg }
+        - { path: img/logo.png, file: image.png }
+        - { path: img/favicon.svg, file: logo.svg }
+        - { path: img/favicon.png, file: image.png }
+        - { path: img/apple-touch-icon.png, file: image.png }
+        - { path: img/avatar_default.png, file: image.png }
+        - { path: css/theme-molecule-own.css, file: theme-own.css }
+        - { path: css/theme-molecule-remote.css, file: theme-remote.css }
+      changed_when: false
+
+    # In check mode, copy only reports whether the two files differ.
+    - name: test_ans002_ac8_ac9_images_and_themes_are_served_unchanged
+      ansible.builtin.copy:
+        src: "files/{{ item.file }}"
+        dest: "/var/tmp/served-{{ item.path | basename }}"
+        mode: "0644"
+      check_mode: true
+      loop: *served
+      register: served
+      failed_when: served is changed
+
+    - name: test_ans002_ac9_installed_theme_is_the_default
+      ansible.builtin.assert:
+        that: "'data-theme=\"molecule-own\"' in first_page.content"
+
+    - name: Read the themes that a user may choose
+      ansible.builtin.uri:
+        url: "{{ test_url }}/-/web-theme/list"
+      register: theme_list
+
+    - name: test_ans002_ac10_every_built_in_and_installed_theme_is_offered
+      ansible.builtin.assert:
+        that: theme_list.json.results | map(attribute='value') | sort == expected_themes | sort
+        fail_msg: "{{ theme_list.json.results | map(attribute='value') }}"
+      vars:
+        expected_themes:
+          - gitea-auto
+          - gitea-auto-protanopia-deuteranopia
+          - gitea-auto-tritanopia
+          - gitea-dark
+          - gitea-dark-protanopia-deuteranopia
+          - gitea-dark-tritanopia
+          - gitea-light
+          - gitea-light-protanopia-deuteranopia
+          - gitea-light-tritanopia
+          - molecule-own
+          - molecule-remote
+
+    - name: Load the style rules that the page links to
+      ansible.builtin.uri:
+        url: "{{ test_url }}{{ first_page.content | regex_search('href=\"(/[^\"]*role-gitea-custom.css[^\"]*)\"', '\\1') | first | default('/not-linked') }}"
+        return_content: true
+      register: style_rules
+
+    - name: test_ans002_ac11_pages_load_the_extra_style_rules
+      ansible.builtin.assert:
+        that: "'.page-footer { outline: 1px solid #123456; }' in style_rules.content"

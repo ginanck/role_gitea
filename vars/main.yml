@@ -58,3 +58,24 @@ gitea_tls_active: "{{ gitea_tls_enabled | bool or gitea_server_protocol == 'http
 gitea_firewall_ports: >-
   {{ [gitea_server_http_port | int, gitea_server_ssh_port | int]
      + ([gitea_server_redirect_http_port | int] if (gitea_tls_active | bool and gitea_server_redirect_http | bool) else []) }}
+
+# Customization: single files that are copied, relative to gitea_custom_dir.
+gitea_customization_files: >-
+  {{ [
+       {'src': gitea_custom_branding_logo_svg, 'dest': 'public/assets/img/logo.svg'},
+       {'src': gitea_custom_branding_logo_png, 'dest': 'public/assets/img/logo.png'},
+       {'src': gitea_custom_branding_favicon_svg, 'dest': 'public/assets/img/favicon.svg'},
+       {'src': gitea_custom_branding_favicon_png, 'dest': 'public/assets/img/favicon.png'},
+       {'src': gitea_custom_branding_apple_touch_icon, 'dest': 'public/assets/img/apple-touch-icon.png'},
+       {'src': gitea_custom_branding_avatar_default_png, 'dest': 'public/assets/img/avatar_default.png'},
+       {'src': gitea_custom_template_footer, 'dest': 'templates/custom/extra_links_footer.tmpl'},
+     ] | selectattr('src') | list }}
+
+# Page parts that the role writes itself. The marker is in the first line of
+# each; only files with the marker are removed again.
+gitea_customization_marker: Ansible managed by role_gitea
+gitea_customization_css_file: role-gitea-custom.css
+gitea_customization_page_parts:
+  - name: header.tmpl
+    setting: gitea_custom_theme_css
+    used: "{{ gitea_custom_theme_css | length > 0 }}"
