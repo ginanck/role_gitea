@@ -229,6 +229,16 @@ Site name, first page and the directory for custom files.
 | `gitea_custom_app_name` | `Gitea: Git with a cup of tea` | Name of the site, shown in page titles |
 | `gitea_custom_server_landing_page` | `home` | First page for visitors who are not signed in: `home`, `explore`, `organizations`, `login` or a path such as `/my-org` |
 
+#### Explore pages
+
+Public lists under /explore.
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `gitea_custom_explore_disable_users_page` | `false` | Hide the public list of users |
+| `gitea_custom_explore_disable_organizations_page` | `false` | Hide the public list of organizations |
+| `gitea_custom_explore_disable_code_page` | `false` | Hide the public code search |
+
 #### Branding
 
 Local image files on the Ansible controller. Empty keeps the image of Gitea.

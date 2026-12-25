@@ -132,12 +132,14 @@
           - "'hidden-project' not in first_page.content"
         fail_msg: "Landed on {{ first_page.url }}"
 
-    - name: test_ans002_ac6_hidden_lists_are_not_shown
+    # Gitea sends a visitor of a hidden list to the list of repositories.
+    - name: Open the hidden lists and the list of repositories
       ansible.builtin.uri:
-        url: "{{ test_url }}/explore/{{ item.page }}"
-        status_code: "{{ item.status }}"
-      loop:
-        - { page: users, status: 404 }
-        - { page: organizations, status: 404 }
-        - { page: code, status: 404 }
-        - { page: repos, status: 200 }
+        url: "{{ test_url }}/explore/{{ item }}"
+      loop: [users, organizations, code, repos]
+      register: explore_pages
+
+    - name: test_ans002_ac6_hidden_lists_are_not_shown
+      ansible.builtin.assert:
+        that: explore_pages.results | map(attribute='url') | unique == [test_url ~ '/explore/repos']
+        fail_msg: "{{ explore_pages.results | map(attribute='url') }}"

@@ -453,6 +453,11 @@ gitea_custom_dir: "{{ gitea_data_dir }}/custom"
 gitea_custom_app_name: "Gitea: Git with a cup of tea"
 gitea_custom_server_landing_page: "home"
 
+# Explore pages
+gitea_custom_explore_disable_users_page: false
+gitea_custom_explore_disable_organizations_page: false
+gitea_custom_explore_disable_code_page: false
+
 # Branding
 gitea_custom_branding_logo_svg: ""
 gitea_custom_branding_logo_png: ""

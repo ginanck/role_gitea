@@ -49,6 +49,18 @@ argument_specs:
         type: str
         default: "home"
         description: "First page for visitors who are not signed in: 'home', 'explore', 'organizations', 'login' or a path such as '/my-org'."
+      gitea_custom_explore_disable_users_page:
+        type: bool
+        default: false
+        description: "Hide the public list of users."
+      gitea_custom_explore_disable_organizations_page:
+        type: bool
+        default: false
+        description: "Hide the public list of organizations."
+      gitea_custom_explore_disable_code_page:
+        type: bool
+        default: false
+        description: "Hide the public code search."
       gitea_custom_branding_logo_svg:
         type: str
         default: ""

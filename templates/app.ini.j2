@@ -92,6 +92,11 @@ ENABLE_TIMETRACKING = {{ gitea_service_enable_timetracking | lower }}
 DEFAULT_ENABLE_TIMETRACKING = {{ gitea_service_default_enable_timetracking | lower }}
 NO_REPLY_ADDRESS = {{ gitea_service_no_reply_address }}
 
+[service.explore]
+DISABLE_USERS_PAGE = {{ gitea_custom_explore_disable_users_page | bool | lower }}
+DISABLE_ORGANIZATIONS_PAGE = {{ gitea_custom_explore_disable_organizations_page | bool | lower }}
+DISABLE_CODE_PAGE = {{ gitea_custom_explore_disable_code_page | bool | lower }}
+
 {% if gitea_mailer_enabled %}
 [mailer]
 ENABLED = true

@@ -46,7 +46,8 @@
         that:
           - default_pages.results[0].url is not search('/explore')
           - "'page-content home' in default_pages.results[0].content"
-          - default_pages.results | map(attribute='status') | unique == [200]
+          - default_pages.results[1].url == test_url ~ '/explore/users'
+          - default_pages.results[2].url == test_url ~ '/explore/organizations'
         fail_msg: "{{ default_pages.results | map(attribute='url') }}"
 
     - name: Look for customization files
