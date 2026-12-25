@@ -272,3 +272,66 @@
     - name: test_ans002_ac17_own_robots_txt_is_served
       ansible.builtin.assert:
         that: "'Disallow: /molecule' in robots.content"
+
+    - name: Read the sets that are offered for a new repository
+      ansible.builtin.uri:
+        url: "{{ test_url }}/api/v1/{{ item }}"
+        user: "{{ test_admin }}"
+        password: "{{ test_password }}"
+        force_basic_auth: true
+      loop: [label/templates, gitignore/templates, licenses]
+      register: offered
+
+    - name: test_ans002_ac18_own_and_built_in_sets_are_offered
+      ansible.builtin.assert:
+        that:
+          - "'Molecule labels' in offered.results[0].json"
+          - "'Default' in offered.results[0].json"
+          - "'Molecule' in offered.results[1].json"
+          - "'Go' in offered.results[1].json"
+          - "'Molecule-Licence' in offered.results[2].json | map(attribute='name')"
+          - "'MIT' in offered.results[2].json | map(attribute='name')"
+
+    - name: Remove the repository of an earlier run
+      ansible.builtin.uri:
+        url: "{{ test_url }}/api/v1/repos/{{ test_admin }}/from-sets"
+        method: DELETE
+        user: "{{ test_admin }}"
+        password: "{{ test_password }}"
+        force_basic_auth: true
+        status_code: [204, 404]
+
+    - name: Create a repository from the own sets
+      ansible.builtin.uri:
+        url: "{{ test_url }}/api/v1/user/repos"
+        method: POST
+        user: "{{ test_admin }}"
+        password: "{{ test_password }}"
+        force_basic_auth: true
+        body_format: json
+        body:
+          name: from-sets
+          auto_init: true
+          readme: Molecule
+          gitignores: Molecule
+          license: Molecule-Licence
+          issue_labels: Molecule labels
+        status_code: 201
+
+    - name: Read the new repository
+      ansible.builtin.uri:
+        url: "{{ test_url }}/api/v1/repos/{{ test_admin }}/from-sets/{{ item }}"
+        user: "{{ test_admin }}"
+        password: "{{ test_password }}"
+        force_basic_auth: true
+        return_content: true
+      loop: [raw/README.md, raw/.gitignore, raw/LICENSE, labels]
+      register: from_sets
+
+    - name: test_ans002_ac18_repository_is_created_from_the_own_sets
+      ansible.builtin.assert:
+        that:
+          - "'molecule-readme' in from_sets.results[0].content"
+          - "'*.molecule' in from_sets.results[1].content"
+          - "'Molecule licence text' in from_sets.results[2].content"
+          - from_sets.results[3].json | map(attribute='name') | list == ['priority/high']

@@ -358,6 +358,17 @@ Meta tags for search engines and link previews.
 | `gitea_custom_public_enable_sitemap` | `true` | Offer a sitemap |
 | `gitea_custom_public_enable_feed` | `true` | Offer RSS and Atom feeds |
 
+#### Ready-made sets for new repositories
+
+Each entry is `{name, src}` with a local file.
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `gitea_custom_options_labels` | `[]` | Label sets (YAML files): `[{name, src}]` |
+| `gitea_custom_options_gitignores` | `[]` | Ignore files: `[{name, src}]` |
+| `gitea_custom_options_licenses` | `[]` | Licences: `[{name, src}]` |
+| `gitea_custom_options_readmes` | `[]` | Readme texts: `[{name, src}]` |
+
 <!-- END customization -->
 
 #### Install a theme

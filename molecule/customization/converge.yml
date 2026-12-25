@@ -71,3 +71,7 @@
         gitea_custom_time_default_ui_location: Europe/Istanbul
         gitea_custom_project_kanban_columns: [Backlog, Doing, Review, Done]
         gitea_custom_project_bug_triage_columns: [New, Known]
+        gitea_custom_options_labels: [{ name: Molecule labels, src: files/labels.yaml }]
+        gitea_custom_options_gitignores: [{ name: Molecule, src: files/ignore.txt }]
+        gitea_custom_options_licenses: [{ name: Molecule-Licence, src: files/licence.txt }]
+        gitea_custom_options_readmes: [{ name: Molecule, src: files/readme.md }]

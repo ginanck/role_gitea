@@ -303,4 +303,60 @@ argument_specs:
         type: bool
         default: true
         description: "Offer RSS and Atom feeds."
+      gitea_custom_options_labels:
+        type: list
+        elements: dict
+        default: []
+        description: "Label sets (YAML files): '[{name, src}]'."
+        options:
+          name:
+            type: str
+            required: true
+            description: "Name shown when a repository is created."
+          src:
+            type: str
+            required: true
+            description: "Local file."
+      gitea_custom_options_gitignores:
+        type: list
+        elements: dict
+        default: []
+        description: "Ignore files: '[{name, src}]'."
+        options:
+          name:
+            type: str
+            required: true
+            description: "Name shown when a repository is created."
+          src:
+            type: str
+            required: true
+            description: "Local file."
+      gitea_custom_options_licenses:
+        type: list
+        elements: dict
+        default: []
+        description: "Licences: '[{name, src}]'."
+        options:
+          name:
+            type: str
+            required: true
+            description: "Name shown when a repository is created."
+          src:
+            type: str
+            required: true
+            description: "Local file."
+      gitea_custom_options_readmes:
+        type: list
+        elements: dict
+        default: []
+        description: "Readme texts: '[{name, src}]'."
+        options:
+          name:
+            type: str
+            required: true
+            description: "Name shown when a repository is created."
+          src:
+            type: str
+            required: true
+            description: "Local file."
       # END customization

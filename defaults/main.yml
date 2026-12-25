@@ -537,6 +537,12 @@ gitea_custom_public_src: ""
 gitea_custom_public_robots_txt: ""
 gitea_custom_public_enable_sitemap: true
 gitea_custom_public_enable_feed: true
+
+# Ready-made sets for new repositories
+gitea_custom_options_labels: []
+gitea_custom_options_gitignores: []
+gitea_custom_options_licenses: []
+gitea_custom_options_readmes: []
 # END customization
 
 # =============================================================================
