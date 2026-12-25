@@ -1,0 +1,5 @@
+---
+- name: Refused input and single settings
+  hosts: all
+  become: true
+  tasks: []

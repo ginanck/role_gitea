@@ -1,0 +1,5 @@
+---
+- name: Empty the settings again
+  hosts: all
+  become: true
+  tasks: []
