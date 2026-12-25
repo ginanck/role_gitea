@@ -59,8 +59,21 @@
         host: 127.0.0.1
         timeout: 30
 
-    - name: Forget the restart that the failing runs may leave pending
-      ansible.builtin.meta: flush_handlers
+    - name: Run the role with a directory of templates as the only setting
+      ansible.builtin.include_role:
+        name: role_gitea
+      vars:
+        gitea_custom_template_src: files/templates
+
+    - name: Open the first page
+      ansible.builtin.uri:
+        url: "{{ test_url }}/"
+        return_content: true
+      register: templated_page
+
+    - name: test_ans002_ac15_own_templates_alone_are_used
+      ansible.builtin.assert:
+        that: "'molecule-own-template' in templated_page.content"
 
     - name: test_ans002_ac10_default_theme_must_be_allowed
       ansible.builtin.include_tasks: expect_failure.yml
@@ -123,3 +136,23 @@
         that:
           - tampered_failed
           - not tampered.stat.exists
+
+    - name: test_ans002_ac12_footer_links_have_one_source
+      ansible.builtin.include_tasks: expect_failure.yml
+      vars:
+        gitea_custom_template_footer: files/robots.txt
+        gitea_custom_template_footer_links: [{ name: Docs, url: https://example.com }]
+        expected_message: gitea_custom_template_footer_links
+
+    - name: test_ans002_ac12_link_with_a_script_is_refused
+      ansible.builtin.include_tasks: expect_failure.yml
+      vars:
+        gitea_custom_template_nav_links: [{ name: Bad link, url: "javascript:alert(1)" }]
+        expected_message: Bad link
+
+    - name: test_ans002_ac17_each_language_needs_a_name
+      ansible.builtin.include_tasks: expect_failure.yml
+      vars:
+        gitea_custom_i18n_langs: [en-US, tr-TR]
+        gitea_custom_i18n_names: [English]
+        expected_message: gitea_custom_i18n_names

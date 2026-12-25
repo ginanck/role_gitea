@@ -473,10 +473,25 @@ gitea_custom_ui_themes: ""
 gitea_custom_ui_default_theme: "gitea-auto"
 
 # Page parts
+gitea_custom_template_nav_links: []
+gitea_custom_template_footer_links: []
+gitea_custom_template_banner: ""
+gitea_custom_template_home: ""
 gitea_custom_template_footer: ""
 gitea_custom_template_src: ""
 
+# Footer
+gitea_custom_footer_show_version: true
+gitea_custom_footer_show_load_time: true
+gitea_custom_footer_show_powered_by: true
+
 # Interface
+gitea_custom_ui_explore_paging_default_sort: "recentupdate"
+gitea_custom_ui_only_show_relevant_repos: false
+gitea_custom_ui_file_icon_theme: "material"
+gitea_custom_ui_folder_icon_theme: "basic"
+gitea_custom_ui_preferred_timestamp_tense: "mixed"
+gitea_custom_ui_custom_emojis: "gitea, codeberg, gitlab, git, github, gogs"
 gitea_custom_ui_show_user_email: true
 gitea_custom_ui_default_show_full_name: false
 gitea_custom_ui_search_repo_description: true
@@ -498,8 +513,30 @@ gitea_custom_picture_enable_federated_avatar: true
 gitea_custom_markup_math_enabled: true
 gitea_custom_markup_external_renderers: []
 
+# Page description
+gitea_custom_meta_author: "Gitea - Git with a cup of tea"
+gitea_custom_meta_description: "Gitea (Git with a cup of tea) is a painless self-hosted Git service written in Go"
+gitea_custom_meta_keywords: "go,git,self-hosted,gitea"
+
+# Languages, time and boards
+gitea_custom_i18n_langs: []
+gitea_custom_i18n_names: []
+gitea_custom_time_default_ui_location: ""
+gitea_custom_project_kanban_columns:
+  - To Do
+  - In Progress
+  - Done
+gitea_custom_project_bug_triage_columns:
+  - Needs Triage
+  - High Priority
+  - Low Priority
+  - Closed
+
 # Public files
 gitea_custom_public_src: ""
+gitea_custom_public_robots_txt: ""
+gitea_custom_public_enable_sitemap: true
+gitea_custom_public_enable_feed: true
 # END customization
 
 # =============================================================================

@@ -102,6 +102,42 @@ argument_specs:
         type: str
         default: "gitea-auto"
         description: "Theme for visitors and for users who did not choose one."
+      gitea_custom_template_nav_links:
+        type: list
+        elements: dict
+        default: []
+        description: "Links in the top menu: '[{name, url}]'."
+        options:
+          name:
+            type: str
+            required: true
+            description: "Text of the link."
+          url:
+            type: str
+            required: true
+            description: "Address; starts with https://, http:// or /."
+      gitea_custom_template_footer_links:
+        type: list
+        elements: dict
+        default: []
+        description: "Links in the footer: '[{name, url}]'."
+        options:
+          name:
+            type: str
+            required: true
+            description: "Text of the link."
+          url:
+            type: str
+            required: true
+            description: "Address; starts with https://, http:// or /."
+      gitea_custom_template_banner:
+        type: str
+        default: ""
+        description: "Notice on top of every page, plain text."
+      gitea_custom_template_home:
+        type: str
+        default: ""
+        description: "Local file that replaces the home page ('home.tmpl')."
       gitea_custom_template_footer:
         type: str
         default: ""
@@ -110,6 +146,46 @@ argument_specs:
         type: str
         default: ""
         description: "Local directory with own page templates, copied to 'templates/'."
+      gitea_custom_footer_show_version:
+        type: bool
+        default: true
+        description: "Show the Gitea version."
+      gitea_custom_footer_show_load_time:
+        type: bool
+        default: true
+        description: "Show how long the page took."
+      gitea_custom_footer_show_powered_by:
+        type: bool
+        default: true
+        description: "Show \"Powered by Gitea\"."
+      gitea_custom_ui_explore_paging_default_sort:
+        type: str
+        default: "recentupdate"
+        choices: [recentupdate, alphabetically, reverselastlogin, newest, oldest]
+        description: "Sorting of the explore pages."
+      gitea_custom_ui_only_show_relevant_repos:
+        type: bool
+        default: false
+        description: "Leave forks and repositories without description, topic or icon out of the explore page."
+      gitea_custom_ui_file_icon_theme:
+        type: str
+        default: "material"
+        choices: [material, basic]
+        description: "Icons of files."
+      gitea_custom_ui_folder_icon_theme:
+        type: str
+        default: "basic"
+        choices: [material, basic]
+        description: "Icons of folders."
+      gitea_custom_ui_preferred_timestamp_tense:
+        type: str
+        default: "mixed"
+        choices: [mixed, absolute]
+        description: "'mixed' shows \"3 days ago\", 'absolute' shows dates."
+      gitea_custom_ui_custom_emojis:
+        type: str
+        default: "gitea, codeberg, gitlab, git, github, gogs"
+        description: "Extra emojis; put '<name>.png' under 'img/emoji/' in the public directory."
       gitea_custom_ui_show_user_email:
         type: bool
         default: true
@@ -175,8 +251,56 @@ argument_specs:
         elements: dict
         default: []
         description: "Programs that render more file types: '[{name, file_extensions, render_command, is_input_file, enabled}]'."
+      gitea_custom_meta_author:
+        type: str
+        default: "Gitea - Git with a cup of tea"
+        description: "Author of the site."
+      gitea_custom_meta_description:
+        type: str
+        default: "Gitea (Git with a cup of tea) is a painless self-hosted Git service written in Go"
+        description: "Description of the site."
+      gitea_custom_meta_keywords:
+        type: str
+        default: "go,git,self-hosted,gitea"
+        description: "Keywords of the site."
+      gitea_custom_i18n_langs:
+        type: list
+        elements: str
+        default: []
+        description: "Languages in the menu, such as '[en-US, tr-TR]'; the first one is the fallback; empty means all."
+      gitea_custom_i18n_names:
+        type: list
+        elements: str
+        default: []
+        description: "Names of these languages, in the same order."
+      gitea_custom_time_default_ui_location:
+        type: str
+        default: ""
+        description: "Time zone of the pages, such as 'Europe/Berlin'; empty uses the zone of the server."
+      gitea_custom_project_kanban_columns:
+        type: list
+        elements: str
+        default: ["To Do", "In Progress", "Done"]
+        description: "Columns of a new \"Basic Kanban\" board."
+      gitea_custom_project_bug_triage_columns:
+        type: list
+        elements: str
+        default: ["Needs Triage", "High Priority", "Low Priority", "Closed"]
+        description: "Columns of a new \"Bug Triage\" board."
       gitea_custom_public_src:
         type: str
         default: ""
         description: "Local directory with own files, copied to 'public/assets/'."
+      gitea_custom_public_robots_txt:
+        type: str
+        default: ""
+        description: "Local file served as '/robots.txt'."
+      gitea_custom_public_enable_sitemap:
+        type: bool
+        default: true
+        description: "Offer a sitemap."
+      gitea_custom_public_enable_feed:
+        type: bool
+        default: true
+        description: "Offer RSS and Atom feeds."
       # END customization

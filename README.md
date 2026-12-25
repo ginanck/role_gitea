@@ -269,8 +269,22 @@ Links, notice and own page templates.
 
 | Variable | Default | Description |
 |----------|---------|-------------|
+| `gitea_custom_template_nav_links` | `[]` | Links in the top menu: `[{name, url}]` |
+| `gitea_custom_template_footer_links` | `[]` | Links in the footer: `[{name, url}]` |
+| `gitea_custom_template_banner` | `""` | Notice on top of every page, plain text |
+| `gitea_custom_template_home` | `""` | Local file that replaces the home page (`home.tmpl`) |
 | `gitea_custom_template_footer` | `""` | Local template file with own footer links; not together with the list of footer links |
 | `gitea_custom_template_src` | `""` | Local directory with own page templates, copied to `templates/` |
+
+#### Footer
+
+Texts that Gitea shows in the footer.
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `gitea_custom_footer_show_version` | `true` | Show the Gitea version |
+| `gitea_custom_footer_show_load_time` | `true` | Show how long the page took |
+| `gitea_custom_footer_show_powered_by` | `true` | Show "Powered by Gitea" |
 
 #### Interface
 
@@ -278,6 +292,12 @@ Behaviour of lists, icons and reactions.
 
 | Variable | Default | Description |
 |----------|---------|-------------|
+| `gitea_custom_ui_explore_paging_default_sort` | `recentupdate` | Sorting of the explore pages (`recentupdate`, `alphabetically`, `reverselastlogin`, `newest`, `oldest`) |
+| `gitea_custom_ui_only_show_relevant_repos` | `false` | Leave forks and repositories without description, topic or icon out of the explore page |
+| `gitea_custom_ui_file_icon_theme` | `material` | Icons of files (`material`, `basic`) |
+| `gitea_custom_ui_folder_icon_theme` | `basic` | Icons of folders (`material`, `basic`) |
+| `gitea_custom_ui_preferred_timestamp_tense` | `mixed` | `mixed` shows "3 days ago", `absolute` shows dates |
+| `gitea_custom_ui_custom_emojis` | `gitea, codeberg, gitlab, git, github, gogs` | Extra emojis; put `<name>.png` under `img/emoji/` in the public directory |
 | `gitea_custom_ui_show_user_email` | `true` | Show e-mail addresses on the list of users |
 | `gitea_custom_ui_default_show_full_name` | `false` | Show full names instead of user names |
 | `gitea_custom_ui_search_repo_description` | `true` | Search in descriptions of repositories too |
@@ -309,11 +329,34 @@ Formulas and extra file types.
 | `gitea_custom_markup_math_enabled` | `true` | Render mathematical formulas |
 | `gitea_custom_markup_external_renderers` | `[]` | Programs that render more file types: `[{name, file_extensions, render_command, is_input_file, enabled}]` |
 
+#### Page description
+
+Meta tags for search engines and link previews.
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `gitea_custom_meta_author` | `Gitea - Git with a cup of tea` | Author of the site |
+| `gitea_custom_meta_description` | `Gitea (Git with a cup of tea) is a painless self-hosted Git service written in Go` | Description of the site |
+| `gitea_custom_meta_keywords` | `go,git,self-hosted,gitea` | Keywords of the site |
+
+#### Languages, time and boards
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `gitea_custom_i18n_langs` | `[]` | Languages in the menu, such as `[en-US, tr-TR]`; the first one is the fallback; empty means all |
+| `gitea_custom_i18n_names` | `[]` | Names of these languages, in the same order |
+| `gitea_custom_time_default_ui_location` | `""` | Time zone of the pages, such as `Europe/Berlin`; empty uses the zone of the server |
+| `gitea_custom_project_kanban_columns` | `["To Do", "In Progress", "Done"]` | Columns of a new "Basic Kanban" board |
+| `gitea_custom_project_bug_triage_columns` | `["Needs Triage", "High Priority", "Low Priority", "Closed"]` | Columns of a new "Bug Triage" board |
+
 #### Public files
 
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `gitea_custom_public_src` | `""` | Local directory with own files, copied to `public/assets/` |
+| `gitea_custom_public_robots_txt` | `""` | Local file served as `/robots.txt` |
+| `gitea_custom_public_enable_sitemap` | `true` | Offer a sitemap |
+| `gitea_custom_public_enable_feed` | `true` | Offer RSS and Atom feeds |
 
 <!-- END customization -->
 

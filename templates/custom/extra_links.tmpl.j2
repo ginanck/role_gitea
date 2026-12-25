@@ -1,0 +1,6 @@
+{{ '{{/* ' ~ gitea_customization_marker ~ ' */}}' }}
+{#- A brace is written as an HTML entity, so Gitea never runs a text as a template. #}
+
+{% for link in gitea_custom_template_nav_links %}
+<a class="item" href="{{ link.url | e | replace('{', '&#123;') }}">{{ link.name | e | replace('{', '&#123;') }}</a>
+{% endfor %}

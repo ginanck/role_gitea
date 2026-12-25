@@ -1,11 +1,13 @@
 {#- jinja2: lstrip_blocks: true, trim_blocks: true -#}
+{#- Gitea reads "#" and ";" as the start of a comment unless the text is in backquotes. #}
+{% macro text(value) %}{{ '`' ~ value ~ '`' if value is search('[#;]') else value }}{% endmacro %}
 # Ansible managed — do not edit manually
 # Gitea configuration — https://docs.gitea.com/administration/config-cheat-sheet
 
 ; =============================================================================
 ; Global
 ; =============================================================================
-APP_NAME = {{ gitea_custom_app_name }}
+APP_NAME = {{ text(gitea_custom_app_name) }}
 RUN_USER = {{ gitea_user }}
 RUN_MODE = prod
 WORK_PATH = {{ gitea_work_dir }}
@@ -175,6 +177,37 @@ MEMBERS_PAGING_NUM = {{ gitea_custom_ui_members_paging_num }}
 FEED_MAX_COMMIT_NUM = {{ gitea_custom_ui_feed_max_commit_num }}
 FEED_PAGING_NUM = {{ gitea_custom_ui_feed_paging_num }}
 GRAPH_MAX_COMMIT_NUM = {{ gitea_custom_ui_graph_max_commit_num }}
+EXPLORE_PAGING_DEFAULT_SORT = {{ gitea_custom_ui_explore_paging_default_sort }}
+ONLY_SHOW_RELEVANT_REPOS = {{ gitea_custom_ui_only_show_relevant_repos | bool | lower }}
+FILE_ICON_THEME = {{ gitea_custom_ui_file_icon_theme }}
+FOLDER_ICON_THEME = {{ gitea_custom_ui_folder_icon_theme }}
+PREFERRED_TIMESTAMP_TENSE = {{ gitea_custom_ui_preferred_timestamp_tense }}
+CUSTOM_EMOJIS = {{ gitea_custom_ui_custom_emojis }}
+
+[ui.meta]
+AUTHOR = {{ text(gitea_custom_meta_author) }}
+DESCRIPTION = {{ text(gitea_custom_meta_description) }}
+KEYWORDS = {{ text(gitea_custom_meta_keywords) }}
+
+[other]
+SHOW_FOOTER_VERSION = {{ gitea_custom_footer_show_version | bool | lower }}
+SHOW_FOOTER_TEMPLATE_LOAD_TIME = {{ gitea_custom_footer_show_load_time | bool | lower }}
+SHOW_FOOTER_POWERED_BY = {{ gitea_custom_footer_show_powered_by | bool | lower }}
+ENABLE_SITEMAP = {{ gitea_custom_public_enable_sitemap | bool | lower }}
+ENABLE_FEED = {{ gitea_custom_public_enable_feed | bool | lower }}
+
+{% if gitea_custom_i18n_langs | length > 0 %}
+[i18n]
+LANGS = {{ gitea_custom_i18n_langs | join(',') }}
+NAMES = {{ gitea_custom_i18n_names | join(',') }}
+
+{% endif %}
+[time]
+DEFAULT_UI_LOCATION = {{ gitea_custom_time_default_ui_location }}
+
+[project]
+PROJECT_BOARD_BASIC_KANBAN_TYPE = {{ text(gitea_custom_project_kanban_columns | join(',')) }}
+PROJECT_BOARD_BUG_TRIAGE_TYPE = {{ text(gitea_custom_project_bug_triage_columns | join(',')) }}
 
 [webhook]
 QUEUE_LENGTH = {{ gitea_webhook_queue_length }}

@@ -68,6 +68,8 @@ gitea_customization_files: >-
        {'src': gitea_custom_branding_favicon_png, 'dest': 'public/assets/img/favicon.png'},
        {'src': gitea_custom_branding_apple_touch_icon, 'dest': 'public/assets/img/apple-touch-icon.png'},
        {'src': gitea_custom_branding_avatar_default_png, 'dest': 'public/assets/img/avatar_default.png'},
+       {'src': gitea_custom_template_home, 'dest': 'templates/home.tmpl'},
+       {'src': gitea_custom_public_robots_txt, 'dest': 'public/robots.txt'},
        {'src': gitea_custom_template_footer, 'dest': 'templates/custom/extra_links_footer.tmpl'},
      ] | selectattr('src') | list }}
 
@@ -79,3 +81,12 @@ gitea_customization_page_parts:
   - name: header.tmpl
     setting: gitea_custom_theme_css
     used: "{{ gitea_custom_theme_css | length > 0 }}"
+  - name: extra_links.tmpl
+    setting: gitea_custom_template_nav_links
+    used: "{{ gitea_custom_template_nav_links | length > 0 }}"
+  - name: extra_links_footer.tmpl
+    setting: gitea_custom_template_footer_links
+    used: "{{ gitea_custom_template_footer_links | length > 0 }}"
+  - name: body_inner_pre.tmpl
+    setting: gitea_custom_template_banner
+    used: "{{ gitea_custom_template_banner | length > 0 }}"

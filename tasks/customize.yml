@@ -17,6 +17,8 @@
     - path: templates/custom
       needed: "{{ gitea_customization_files | selectattr('dest', 'match', 'templates/') | length > 0
                   or gitea_customization_page_parts | selectattr('used') | length > 0 }}"
+    - path: public
+      needed: "{{ gitea_custom_public_robots_txt | length > 0 }}"
   loop_control:
     label: "{{ item.path }}"
   when: item.needed | bool

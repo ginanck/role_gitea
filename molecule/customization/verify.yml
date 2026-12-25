@@ -72,6 +72,29 @@
         FEED_MAX_COMMIT_NUM: "6"
         FEED_PAGING_NUM: "14"
         GRAPH_MAX_COMMIT_NUM: "101"
+        EXPLORE_PAGING_DEFAULT_SORT: alphabetically
+        ONLY_SHOW_RELEVANT_REPOS: "false"
+        FILE_ICON_THEME: basic
+        FOLDER_ICON_THEME: material
+        PREFERRED_TIMESTAMP_TENSE: absolute
+        CUSTOM_EMOJIS: gitea, molecule
+      ui.meta:
+        AUTHOR: Molecule author
+        KEYWORDS: molecule,test
+      other:
+        SHOW_FOOTER_VERSION: "false"
+        SHOW_FOOTER_TEMPLATE_LOAD_TIME: "false"
+        SHOW_FOOTER_POWERED_BY: "false"
+        ENABLE_SITEMAP: "false"
+        ENABLE_FEED: "false"
+      i18n:
+        LANGS: en-US,tr-TR
+        NAMES: English,Türkçe
+      time:
+        DEFAULT_UI_LOCATION: Europe/Istanbul
+      project:
+        PROJECT_BOARD_BASIC_KANBAN_TYPE: Backlog,Doing,Review,Done
+        PROJECT_BOARD_BUG_TRIAGE_TYPE: New,Known
       picture:
         GRAVATAR_SOURCE: duoshuo
         DISABLE_GRAVATAR: "true"
@@ -207,3 +230,45 @@
     - name: test_ans002_ac11_pages_load_the_extra_style_rules
       ansible.builtin.assert:
         that: "'.page-footer { outline: 1px solid #123456; }' in style_rules.content"
+
+    - name: test_ans002_ac12_links_and_notice_are_shown
+      ansible.builtin.assert:
+        that:
+          - first_page.content is search('<a class="item" href="https://registry.example.com">Registry</a>')
+          - first_page.content is search('href="https://support.example.com/\\?a=1&(amp;)?b=2">Support</a>')
+          - "'Maintenance' in first_page.content"
+
+    # A text is safe when its tags and braces arrive as HTML entities.
+    - name: test_ans002_ac14_names_and_notice_are_shown_as_text
+      ansible.builtin.assert:
+        that:
+          - "'&lt;b&gt;Wiki&lt;/b&gt; &#123;&#123;.X}}' in first_page.content"
+          - "'Maintenance &lt;b&gt;today&lt;/b&gt; &#123;&#123;.X}}' in first_page.content"
+
+    - name: test_ans002_ac16_footer_texts_are_not_shown
+      ansible.builtin.assert:
+        that:
+          - footer | length > 0
+          - "'Powered by' not in footer"
+          - "'Version' not in footer"
+          - "'Template' not in footer"
+        fail_msg: "{{ footer }}"
+      vars:
+        footer: "{{ first_page.content | regex_search('(?s)<footer.*?</footer>') }}"
+
+    - name: test_ans002_ac17_description_and_languages_reach_the_page
+      ansible.builtin.assert:
+        that:
+          - "'content=\"Molecule description; with # signs\"' in first_page.content"
+          - "'Türkçe' in first_page.content"
+          - "'Deutsch' not in first_page.content"
+
+    - name: Read the rules for search engines
+      ansible.builtin.uri:
+        url: "{{ test_url }}/robots.txt"
+        return_content: true
+      register: robots
+
+    - name: test_ans002_ac17_own_robots_txt_is_served
+      ansible.builtin.assert:
+        that: "'Disallow: /molecule' in robots.content"

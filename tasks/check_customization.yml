@@ -24,6 +24,23 @@
   loop_control:
     label: "{{ item.name }}"
 
+- name: Check That the Footer Links Have One Source
+  ansible.builtin.assert:
+    that: gitea_custom_template_footer | length == 0 or gitea_custom_template_footer_links | length == 0
+    fail_msg: Set either gitea_custom_template_footer or gitea_custom_template_footer_links, not both
+    quiet: true
+
+- name: Check the Addresses of the Links
+  ansible.builtin.assert:
+    that: item.url is match('(https?://|/)')
+    fail_msg: >-
+      The address of the link "{{ item.name }}" must start with https://, http://
+      or /
+    quiet: true
+  loop: "{{ gitea_custom_template_nav_links + gitea_custom_template_footer_links }}"
+  loop_control:
+    label: "{{ item.name }}"
+
 - name: Check That No Page File Has Two Sources
   ansible.builtin.assert:
     that: query('ansible.builtin.first_found', [gitea_custom_template_src ~ '/' ~ item.path], skip=true) | length == 0
@@ -36,8 +53,26 @@
     - path: custom/extra_links_footer.tmpl
       setting: gitea_custom_template_footer
       used: "{{ gitea_custom_template_footer | length > 0 }}"
+    - path: custom/extra_links_footer.tmpl
+      setting: gitea_custom_template_footer_links
+      used: "{{ gitea_custom_template_footer_links | length > 0 }}"
+    - path: custom/extra_links.tmpl
+      setting: gitea_custom_template_nav_links
+      used: "{{ gitea_custom_template_nav_links | length > 0 }}"
+    - path: custom/body_inner_pre.tmpl
+      setting: gitea_custom_template_banner
+      used: "{{ gitea_custom_template_banner | length > 0 }}"
+    - path: home.tmpl
+      setting: gitea_custom_template_home
+      used: "{{ gitea_custom_template_home | length > 0 }}"
   loop_control:
     label: "{{ item.path }}"
   when:
     - gitea_custom_template_src | length > 0
     - item.used | bool
+
+- name: Check That Each Language Has a Name
+  ansible.builtin.assert:
+    that: gitea_custom_i18n_langs | length == gitea_custom_i18n_names | length
+    fail_msg: gitea_custom_i18n_langs and gitea_custom_i18n_names must have the same number of entries
+    quiet: true
