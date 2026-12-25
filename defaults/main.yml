@@ -442,7 +442,6 @@ gitea_local_users: []
 #     email: admin@example.com
 gitea_admin_user: {}
 
-# BEGIN customization
 # =============================================================================
 # Customization: gitea_custom_<kind>_<setting>
 # =============================================================================
@@ -543,7 +542,6 @@ gitea_custom_options_labels: []
 gitea_custom_options_gitignores: []
 gitea_custom_options_licenses: []
 gitea_custom_options_readmes: []
-# END customization
 
 # =============================================================================
 # Additional app.ini Sections (Advanced)

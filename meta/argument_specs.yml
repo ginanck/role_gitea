@@ -37,7 +37,6 @@ argument_specs:
         type: bool
         default: false
         description: Allow migrations from private addresses (release 28 and later).
-      # BEGIN customization
       gitea_custom_dir:
         type: path
         description: "Directory on the server that holds all custom files."
@@ -359,4 +358,3 @@ argument_specs:
             type: str
             required: true
             description: "Local file."
-      # END customization

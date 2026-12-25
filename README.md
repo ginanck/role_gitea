@@ -217,8 +217,6 @@ Configure one or more LDAP sources via `gitea_ldap_sources` list. Each item supp
 Every name is `gitea_custom_<kind>_<setting>`, so the name shows what a setting
 changes. Paths of files and directories are on the Ansible controller.
 
-<!-- BEGIN customization -->
-
 #### General
 
 Site name, first page and the directory for custom files.
@@ -369,7 +367,33 @@ Each entry is `{name, src}` with a local file.
 | `gitea_custom_options_licenses` | `[]` | Licences: `[{name, src}]` |
 | `gitea_custom_options_readmes` | `[]` | Readme texts: `[{name, src}]` |
 
-<!-- END customization -->
+#### Example
+
+```yaml
+gitea_custom_app_name: ACME Git
+gitea_custom_server_landing_page: explore
+gitea_custom_branding_logo_svg: files/gitea/logo.svg
+gitea_custom_template_banner: Maintenance on Friday at 18:00
+gitea_custom_template_nav_links:
+  - { name: Registry, url: "https://registry.example.com" }
+gitea_custom_options_labels:
+  - { name: ACME labels, src: files/gitea/labels.yaml }
+```
+
+#### Good to know
+
+- **Names changed.** All customization settings follow the scheme above. A name
+  from an earlier version is ignored without a message, so check your variables
+  against these tables before you run the role.
+- **Links, the notice and the extra style rules** are removed from the server
+  when you empty the setting. A page part that you placed by hand is kept until
+  you use the setting that writes the same file.
+- **Copied files stay.** To remove a logo, theme, own template or ready-made
+  set, take it out of the settings, delete it under `gitea_custom_dir` and
+  restart Gitea.
+- **Own page templates** can break with a new Gitea release. Compare them with
+  the templates of that release before you upgrade.
+- **The notice and the names of links** are plain text. HTML is shown as text.
 
 #### Install a theme
 
