@@ -12,6 +12,7 @@ Install and configure [Gitea](https://gitea.io/) — a self-hosted Git service.
 - **Custom branding** — logos, favicons, footer templates, CSS themes, public assets, custom templates
 - Systemd service with **comprehensive security hardening** (17+ directives) and optional **cgroup resource limits**
 - Scheduled backup via systemd timer with configurable retention
+- Safe version upgrade with a checked backup before the switch (SQLite)
 - Direct TLS termination in Gitea (certificate deployment, optional HTTP redirect)
 - Database-aware restore from a `gitea dump` archive
 - Fail2ban integration for brute-force protection
@@ -128,6 +129,55 @@ data, custom files and `app.ini`; the restore path restores all of them, so
 users, repositories and settings come back together. Restore refuses to run
 over an existing instance unless `gitea_restore_force: true`; for PostgreSQL
 and MySQL the matching client (`psql` / `mysql`) must be installed.
+
+### Version Upgrade
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `gitea_version` | `1.27.3` | A newer release than the installed one starts an upgrade |
+| `gitea_health_check_retries` | `60` | Health checks after a start, one every 5 seconds |
+| `gitea_actions_run_retention_days` | `0` | Days to keep finished Actions runs (28 and later); `0` keeps them forever |
+
+Set `gitea_version` to the new release and run the role. It then:
+
+1. downloads the release and checks its checksum and signature while Gitea keeps running;
+2. checks the free space in `gitea_backup_dir`, stops Gitea and writes
+   `gitea-pre-upgrade-<old version>-<date>-<time>.tar`;
+3. compares the archive with the files on disk; if anything fails, it starts the old release again;
+4. switches to the new release, starts it once and waits until it is healthy.
+
+Before you upgrade:
+
+- Keep the new version in your inventory. A later run that asks for an older
+  release is refused, because Gitea cannot open a newer database.
+- The archive holds the data directory and `gitea_config_dir`, **including all
+  secrets**. It is on the same host, so copy it to another machine or take a
+  snapshot as well. The role never deletes it.
+- The backup covers SQLite only. For MySQL and PostgreSQL, back up the
+  database and the data yourself first.
+- Release 28 needs Git 2.25 or newer.
+- Release 28 changed the rules for outgoing connections. The role translates
+  `gitea_webhook_allowed_host_list` and the `gitea_migrations_*` lists. If the
+  webhook list has no `external`, its rules also apply to OAuth2. A host name
+  no longer allows a private address; list the address range instead. IP
+  addresses with wildcards (`10.0.*`) are no longer valid.
+
+#### Going back
+
+Everything written after the upgrade is lost. With the default service name
+and the paths of your inventory (here `/opt/gitea/data` and `1.27.3`):
+
+```bash
+systemctl stop gitea
+mv /opt/gitea/data /opt/gitea/data.failed
+mv /etc/gitea /etc/gitea.failed
+tar -C / -xpf /opt/gitea/backups/gitea-pre-upgrade-1.27.3-<date>-<time>.tar
+ln -sfn /opt/gitea/1.27.3/gitea /usr/local/bin/gitea
+systemctl start gitea
+```
+
+Then set `gitea_version` back to the old release. Do not use
+`gitea_restore_enabled` for this archive; it reads `gitea dump` archives only.
 
 ### LDAP Authentication
 

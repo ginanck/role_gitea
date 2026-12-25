@@ -12,6 +12,12 @@
     - reload systemd
     - restart gitea
 
+# The pending "restart gitea" handler starts Gitea here. Without this flush it
+# would restart Gitea right after the start below, possibly while the new
+# release is still changing the database.
+- name: Flush Handlers So That Gitea Starts Only Once
+  ansible.builtin.meta: flush_handlers
+
 - name: Enable and Start Gitea Service
   ansible.builtin.systemd:
     name: "{{ gitea_service_name }}"

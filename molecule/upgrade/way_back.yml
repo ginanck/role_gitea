@@ -1,0 +1,66 @@
+---
+- name: Go back to the old release as the README describes
+  hosts: all
+  become: true
+  tasks:
+    - name: Create an issue that only exists after the upgrade
+      ansible.builtin.uri:
+        url: "{{ test_url }}/api/v1/repos/{{ test_admin }}/demo/issues"
+        method: POST
+        user: "{{ test_admin }}"
+        password: "{{ test_password }}"
+        force_basic_auth: true
+        body_format: json
+        body: { title: created after the upgrade }
+        status_code: 201
+      no_log: true
+
+    - name: Follow the README steps
+      ansible.builtin.shell:
+        cmd: |
+          set -eu
+          systemctl stop gitea
+          mv /opt/gitea/data /opt/gitea/data.failed
+          mv /etc/gitea /etc/gitea.failed
+          tar -C / -xpf /opt/gitea/backups/gitea-pre-upgrade-{{ test_old_version }}-*.tar
+          ln -sfn /opt/gitea/{{ test_old_version }}/gitea /usr/local/bin/gitea
+          systemctl start gitea
+      changed_when: true
+
+    - name: Wait for the old release
+      ansible.builtin.uri:
+        url: "{{ test_url }}/api/healthz"
+      register: old_health
+      retries: 20
+      delay: 1
+      until: old_health.status | default(0) == 200
+
+    - name: test_ans001_ac12_old_release_has_the_data_from_before
+      ansible.builtin.include_tasks: check_data.yml
+      vars:
+        expected_version: "{{ test_old_version }}"
+
+    - name: Look for the issue that was created after the upgrade
+      ansible.builtin.uri:
+        url: "{{ test_url }}/api/v1/repos/{{ test_admin }}/demo/issues/2"
+        user: "{{ test_admin }}"
+        password: "{{ test_password }}"
+        force_basic_auth: true
+        status_code: 404
+      no_log: true
+
+    - name: test_ans001_the_role_accepts_the_old_release_again
+      ansible.builtin.include_role:
+        name: role_gitea
+      vars:
+        gitea_version: "{{ test_old_version }}"
+
+    # Release 28 stops at the start when this value is unknown.
+    - name: test_ans001_ac10_unhealthy_release_names_the_backup
+      ansible.builtin.include_tasks: expect_failure.yml
+      vars:
+        gitea_version: "{{ test_new_version }}"
+        gitea_health_check_retries: 2
+        gitea_extra_config: { security: { EGRESS_MODE: broken } }
+        expected_message: The data from before the upgrade is in /opt/gitea/backups/gitea-pre-upgrade-1.27.3-
+        expected_same_process: false

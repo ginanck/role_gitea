@@ -1,5 +1,8 @@
 ---
 # tasks/install_gitea.yml — Download, verify, and install Gitea binary
+#
+# The download gets its final name only after all checks, so a running release
+# is not touched by a bad download, and an unchecked file is never used later.
 
 - name: Check If Gitea Binary Already Exists
   ansible.builtin.stat:
@@ -7,12 +10,15 @@
   register: gitea_binary_stat
 
 - name: Download and Verify Gitea Binary
-  when: not gitea_binary_stat.stat.exists
+  when:
+    - not gitea_binary_stat.stat.exists
+    - not ansible_check_mode
   block:
     - name: Download Gitea Binary
       ansible.builtin.get_url:
         url: "{{ gitea_download_url }}"
-        dest: "{{ gitea_binary_path }}"
+        dest: "{{ gitea_binary_path }}.download"
+        force: true
         owner: root
         group: root
         mode: "0755"
@@ -22,6 +28,7 @@
       ansible.builtin.get_url:
         url: "{{ gitea_checksum_url }}"
         dest: "{{ gitea_versioned_dir }}/gitea.sha256"
+        force: true
         owner: root
         group: root
         mode: "0644"
@@ -35,7 +42,7 @@
 
     - name: Compute Actual Checksum of Gitea Binary
       ansible.builtin.stat:
-        path: "{{ gitea_binary_path }}"
+        path: "{{ gitea_binary_path }}.download"
         checksum_algorithm: sha256
       register: gitea_binary_checksum
 
@@ -60,6 +67,7 @@
       ansible.builtin.get_url:
         url: "{{ gitea_gpg_signature_url }}"
         dest: "{{ gitea_versioned_dir }}/gitea.asc"
+        force: true
         owner: root
         group: root
         mode: "0644"
@@ -68,22 +76,43 @@
 
     - name: Verify Gitea Binary GPG Signature
       ansible.builtin.command:
-        cmd: "gpg --verify gitea.asc gitea"
+        cmd: "gpg --verify gitea.asc {{ gitea_binary_path | basename }}.download"
         chdir: "{{ gitea_versioned_dir }}"
       register: gitea_gpg_verify
       changed_when: false
       failed_when: gitea_gpg_verify.rc != 0
       when: gitea_verify_gpg
 
+    - name: Give the Verified Binary Its Final Name
+      ansible.builtin.command:
+        argv: [mv, "{{ gitea_binary_path }}.download", "{{ gitea_binary_path }}"]
+      changed_when: true
+
   rescue:
     - name: Remove Incomplete Gitea Binary on Failure
       ansible.builtin.file:
-        path: "{{ gitea_binary_path }}"
+        path: "{{ gitea_binary_path }}.download"
         state: absent
 
     - name: Fail After Cleanup
       ansible.builtin.fail:
         msg: "Gitea binary download or verification failed — incomplete files removed"
+
+- name: Back Up Gitea Before the Upgrade
+  ansible.builtin.include_tasks: upgrade_backup.yml
+  when:
+    - gitea_upgrade_needed | bool
+    - gitea_db_type == 'sqlite3'
+    - not ansible_check_mode
+
+- name: Warn That No Backup Is Taken for Other Databases
+  ansible.builtin.debug:
+    msg: >-
+      The role takes no backup before an upgrade when gitea_db_type is
+      {{ gitea_db_type }}. Back up the database and the data yourself.
+  when:
+    - gitea_upgrade_needed | bool
+    - gitea_db_type != 'sqlite3'
 
 - name: Create Gitea Binary Symlink
   ansible.builtin.file:

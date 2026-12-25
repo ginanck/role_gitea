@@ -1,0 +1,39 @@
+---
+# Only the variables that the version upgrade uses are declared so far.
+argument_specs:
+  main:
+    short_description: Install, configure and upgrade Gitea
+    options:
+      gitea_version:
+        type: str
+        description: >-
+          Release to install. A newer release than the installed one starts an
+          upgrade; an older one is refused.
+      gitea_health_check_retries:
+        type: int
+        default: 60
+        description: How often a started Gitea is asked whether it is healthy, every 5 seconds.
+      gitea_actions_run_retention_days:
+        type: int
+        default: 0
+        description: Days to keep finished Actions runs (release 28 and later); 0 keeps them forever.
+      gitea_backup_dir:
+        type: path
+        default: /opt/gitea/backups
+        description: Directory for scheduled backups and for the archive taken before an upgrade.
+      gitea_webhook_allowed_host_list:
+        type: str
+        default: external
+        description: Hosts that webhooks may call, written in the format of the installed release.
+      gitea_migrations_allowed_domains:
+        type: str
+        default: ""
+        description: Comma-separated hosts that repositories may be migrated from.
+      gitea_migrations_blocked_domains:
+        type: str
+        default: ""
+        description: Comma-separated hosts that repositories may not be migrated from.
+      gitea_migrations_allow_local_networks:
+        type: bool
+        default: false
+        description: Allow migrations from private addresses (release 28 and later).

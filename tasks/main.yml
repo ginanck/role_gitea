@@ -10,6 +10,9 @@
 - name: Include OS-Specific Variables
   ansible.builtin.include_vars: "{{ ansible_facts['os_family'] }}.yml"
 
+- name: Compare the Installed and the Requested Version
+  ansible.builtin.include_tasks: detect_version.yml
+
 - name: Install Prerequisite Packages
   ansible.builtin.include_tasks: install_packages.yml
 
@@ -38,6 +41,12 @@
 
 - name: Deploy Gitea Systemd Service
   ansible.builtin.include_tasks: install_systemd.yml
+
+- name: Check the Running Gitea Release
+  ansible.builtin.include_tasks: health_check.yml
+  when:
+    - gitea_service_state == 'started'
+    - not ansible_check_mode
 
 - name: Restore Gitea From an Archive
   ansible.builtin.include_tasks: restore.yml

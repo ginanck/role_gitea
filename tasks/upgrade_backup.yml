@@ -1,0 +1,132 @@
+---
+# tasks/upgrade_backup.yml — Stop Gitea and copy its data and settings before
+# an upgrade (SQLite only).
+#
+# On success Gitea stays stopped, and install_systemd.yml starts the new
+# release. On any failure the old release is started again and the run fails.
+
+- name: Find the Data and Settings to Back Up
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  loop: "{{ gitea_upgrade_backup_candidates }}"
+  register: gitea_upgrade_backup_stat
+
+- name: Set the Paths to Back Up
+  ansible.builtin.set_fact:
+    gitea_upgrade_backup_paths: >-
+      {{ gitea_upgrade_backup_stat.results
+         | selectattr('stat.exists') | map(attribute='item') | list }}
+
+- name: Ensure the Backup Directory Exists
+  ansible.builtin.file:
+    path: "{{ gitea_backup_dir }}"
+    state: directory
+    owner: "{{ gitea_user }}"
+    group: "{{ gitea_group }}"
+    mode: "0750"
+
+- name: Measure the Data to Back Up
+  ansible.builtin.command:
+    argv: "{{ ['du', '-skc', '--exclude=' ~ gitea_backup_dir] + gitea_upgrade_backup_paths }}"
+  register: gitea_upgrade_backup_size
+  changed_when: false
+
+- name: Measure the Free Space for the Backup
+  ansible.builtin.command:
+    argv: [df, -Pk, "{{ gitea_backup_dir }}"]
+  register: gitea_upgrade_backup_free
+  changed_when: false
+
+- name: Fail Before the Stop When the Backup Does Not Fit
+  ansible.builtin.assert:
+    that:
+      - gitea_upgrade_free_kib | int > (gitea_upgrade_needed_kib | int * 1.1) | int
+    fail_msg: >-
+      Not enough space for the pre-upgrade backup in {{ gitea_backup_dir }}:
+      about {{ (gitea_upgrade_needed_kib | int * 1.1 / 1024) | round(1) }} MiB needed,
+      {{ (gitea_upgrade_free_kib | int / 1024) | round(1) }} MiB free.
+      Gitea {{ gitea_installed_version }} was not stopped.
+    quiet: true
+  vars:
+    gitea_upgrade_needed_kib: "{{ gitea_upgrade_backup_size.stdout_lines[-1].split()[0] }}"
+    gitea_upgrade_free_kib: "{{ gitea_upgrade_backup_free.stdout_lines[-1].split()[3] }}"
+
+- name: Read the Time on the Host
+  ansible.builtin.command:
+    cmd: date +%Y%m%d-%H%M%S
+  register: gitea_upgrade_time
+  changed_when: false
+
+- name: Back Up Gitea Before the Upgrade
+  vars:
+    gitea_upgrade_archive_path: >-
+      {{ gitea_backup_dir }}/gitea-pre-upgrade-{{ gitea_installed_version }}-{{ gitea_upgrade_time.stdout }}.tar
+  block:
+    - name: Stop Gitea Before the Upgrade
+      ansible.builtin.systemd:
+        name: "{{ gitea_service_name }}"
+        state: stopped
+
+    - name: Create an Empty Private Archive File
+      ansible.builtin.file:
+        path: "{{ gitea_upgrade_archive_path }}.partial"
+        state: touch
+        owner: root
+        group: root
+        mode: "0600"
+
+    # Not compressed: Git data hardly shrinks and Gitea is down meanwhile.
+    - name: Write the Pre-Upgrade Archive
+      ansible.builtin.command:
+        argv: >-
+          {{ ['tar', '--create', '--file', gitea_upgrade_archive_path ~ '.partial',
+              '--directory', '/', '--exclude', gitea_backup_dir | regex_replace('^/', '')]
+             + (gitea_upgrade_backup_paths | map('regex_replace', '^/', '') | list) }}
+      changed_when: true
+
+    - name: Compare the Archive With the Files on Disk
+      ansible.builtin.command:
+        argv: [tar, --compare, --file, "{{ gitea_upgrade_archive_path }}.partial", --directory, /]
+      changed_when: false
+
+    - name: Check That the Archive Has the Database and the Settings
+      ansible.builtin.command:
+        argv:
+          - tar
+          - --list
+          - --file
+          - "{{ gitea_upgrade_archive_path }}.partial"
+          - "{{ gitea_db_path | regex_replace('^/', '') }}"
+          - "{{ gitea_config_path | regex_replace('^/', '') }}"
+      changed_when: false
+
+    - name: Give the Checked Archive Its Final Name
+      ansible.builtin.command:
+        argv: [mv, --no-clobber, "{{ gitea_upgrade_archive_path }}.partial", "{{ gitea_upgrade_archive_path }}"]
+      changed_when: true
+
+    - name: Remember the Pre-Upgrade Archive
+      ansible.builtin.set_fact:
+        gitea_upgrade_archive: "{{ gitea_upgrade_archive_path }}"
+
+    - name: Show the Pre-Upgrade Archive
+      ansible.builtin.debug:
+        msg: "Pre-upgrade backup of Gitea {{ gitea_installed_version }}: {{ gitea_upgrade_archive }}"
+
+  rescue:
+    - name: Remove the Incomplete Archive
+      ansible.builtin.file:
+        path: "{{ gitea_upgrade_archive_path }}.partial"
+        state: absent
+
+    - name: Start the Old Gitea Release Again
+      ansible.builtin.systemd:
+        name: "{{ gitea_service_name }}"
+        state: started
+
+    - name: Fail After the Old Release Is Back
+      ansible.builtin.fail:
+        msg: >-
+          The pre-upgrade backup failed in task "{{ ansible_failed_task.name }}",
+          so Gitea was not upgraded. Gitea {{ gitea_installed_version }} was
+          started again and its data was not changed.

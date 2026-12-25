@@ -15,3 +15,12 @@
         owner: root
         group: root
         mode: "0755"
+
+    - name: Install the tool that checks the TLS certificate
+      ansible.builtin.package:
+        name: openssl
+        state: present
+      register: openssl_install
+      retries: 3
+      delay: 10
+      until: openssl_install is succeeded

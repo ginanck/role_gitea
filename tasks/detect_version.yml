@@ -1,0 +1,64 @@
+---
+# tasks/detect_version.yml — Compare the installed release with the requested
+# one before anything on the host is changed.
+#
+# Sets gitea_installed_version ('' on a first installation) and
+# gitea_upgrade_needed. A request for an older release fails here, because
+# Gitea cannot open a database that a newer release has already changed.
+
+- name: Check the Installed Gitea Binary
+  ansible.builtin.stat:
+    path: "{{ gitea_binary_link_path }}/gitea"
+    follow: false
+  register: gitea_installed_binary
+
+- name: Read the Installed Gitea Version
+  ansible.builtin.command:
+    cmd: "{{ gitea_binary_link_path }}/gitea --version"
+  register: gitea_installed_version_output
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  when: gitea_installed_binary.stat.exists
+
+- name: Set the Installed Gitea Version
+  ansible.builtin.set_fact:
+    gitea_installed_version: >-
+      {{ (gitea_installed_version_output.stdout | default('', true)
+          | regex_search('version v?([0-9]+(?:\.[0-9]+)+)', '\1')
+          | default([''], true)) | first }}
+    gitea_requested_version: >-
+      {{ gitea_version | string | regex_search('^[0-9]+(\.[0-9]+)+') | default('', true) }}
+    gitea_upgrade_archive: ""
+
+- name: Fail When the Installed Version Cannot Be Read
+  ansible.builtin.fail:
+    msg: >-
+      {{ gitea_binary_link_path }}/gitea exists, but its version cannot be
+      read. Nothing was changed. Repair the binary or the link first.
+  when:
+    - gitea_installed_binary.stat.exists
+    - gitea_installed_version | length == 0
+
+- name: Refuse to Downgrade Gitea
+  ansible.builtin.fail:
+    msg: >-
+      Gitea {{ gitea_installed_version }} is installed, but gitea_version asks
+      for {{ gitea_version }}. Nothing was changed. An older release cannot
+      open the database of a newer one; see "Going back" in the role README.
+  when:
+    - gitea_installed_version | length > 0
+    - gitea_requested_version | length > 0
+    - gitea_requested_version is version(gitea_installed_version, '<')
+
+- name: Decide Whether This Run Is an Upgrade
+  ansible.builtin.set_fact:
+    gitea_upgrade_needed: >-
+      {{ gitea_installed_version | length > 0
+         and gitea_requested_version | length > 0
+         and gitea_requested_version is version(gitea_installed_version | default('0', true), '>') }}
+
+- name: Report the Planned Upgrade
+  ansible.builtin.debug:
+    msg: "Gitea will be upgraded from {{ gitea_installed_version }} to {{ gitea_version }}"
+  when: gitea_upgrade_needed | bool

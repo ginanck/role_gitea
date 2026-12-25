@@ -56,6 +56,16 @@
         dest: "{{ gitea_restore_tmp.path }}"
         remote_src: true
 
+    # The database is imported as the Gitea account below. Without this it cannot
+    # read the dump, and the import fails after the old database is removed.
+    - name: Give the Gitea Account Access to the Extracted Files
+      ansible.builtin.file:
+        path: "{{ gitea_restore_tmp.path }}"
+        state: directory
+        owner: "{{ gitea_user }}"
+        group: "{{ gitea_group }}"
+        recurse: true
+
     - name: Stat Database Dump Inside the Archive
       ansible.builtin.stat:
         path: "{{ gitea_restore_tmp.path }}/gitea-db.sql"

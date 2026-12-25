@@ -1,0 +1,15 @@
+---
+- name: "Compare the rendered settings ({{ case.name }})"
+  ansible.builtin.assert:
+    that:
+      - case.present | reject('in', rendered) | list == []
+      - case.absent | select('in', rendered) | list == []
+    fail_msg: >-
+      missing {{ case.present | reject('in', rendered) | list }},
+      not expected {{ case.absent | select('in', rendered) | list }}
+  vars:
+    gitea_version: "{{ case.gitea_version }}"
+    gitea_webhook_allowed_host_list: "{{ case.hosts }}"
+    gitea_migrations_allowed_domains: "{{ case.allowed }}"
+    gitea_migrations_allow_local_networks: "{{ case.local }}"
+    rendered: "{{ lookup('ansible.builtin.template', '../../templates/app.ini.j2') }}"

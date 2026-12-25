@@ -1,0 +1,8 @@
+---
+- name: Converge
+  hosts: all
+  become: true
+  roles:
+    - role: role_gitea
+      vars:
+        gitea_version: "{{ test_new_version }}"

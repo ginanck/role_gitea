@@ -1,0 +1,85 @@
+---
+# Upgrade of a server with data: 1.27.3 -> 28.5.0, the refusals, and the
+# manual way back from the README.
+dependency:
+  name: shell
+  command: |
+    set -eu
+    rm -rf "${MOLECULE_PROJECT_DIRECTORY}/dependency"
+    ansible-galaxy role install -r "${MOLECULE_PROJECT_DIRECTORY}/meta/install_requirements.yml" -p "${MOLECULE_PROJECT_DIRECTORY}/dependency/roles" --force
+    ansible-galaxy collection install -r "${MOLECULE_PROJECT_DIRECTORY}/meta/install_requirements.yml" -p "${MOLECULE_PROJECT_DIRECTORY}/dependency/collections" --force
+driver:
+  name: docker
+platforms:
+  - name: gitea-upgrade-ubuntu-2404
+    image: ghcr.io/ginanck/molecule-ubuntu:24.04-latest
+    pre_build_image: true
+    privileged: true
+    volumes:
+      - /sys/fs/cgroup:/sys/fs/cgroup:rw
+    cgroupns_mode: host
+    command: /lib/systemd/systemd
+    tmpfs:
+      - /run
+      - /tmp
+      - /run/lock
+  - name: gitea-upgrade-almalinux-9
+    image: ghcr.io/ginanck/molecule-almalinux:9-latest
+    pre_build_image: true
+    privileged: true
+    volumes:
+      - /sys/fs/cgroup:/sys/fs/cgroup:rw
+    cgroupns_mode: host
+    command: /usr/sbin/init
+    tmpfs:
+      - /run
+      - /tmp
+      - /run/lock
+provisioner:
+  name: ansible
+  env:
+    ANSIBLE_ROLES_PATH: ${MOLECULE_PROJECT_DIRECTORY}/dependency/roles:${MOLECULE_PROJECT_DIRECTORY}/..
+    ANSIBLE_COLLECTIONS_PATH: ${MOLECULE_PROJECT_DIRECTORY}/dependency/collections
+  inventory:
+    group_vars:
+      all:
+        ansible_user: root
+        # The shape of a production server: SQLite, plain HTTP behind a proxy,
+        # data under /opt/gitea, the built-in SSH server and Actions.
+        test_old_version: "1.27.3"
+        test_new_version: "28.5.0"
+        test_url: http://127.0.0.1:3000
+        test_admin: tester
+        test_password: molecule-admin-S3cret
+        gitea_dir: /opt/gitea
+        gitea_data_dir: /opt/gitea/data
+        gitea_server_start_ssh_server: true
+        gitea_server_ssh_port: 2222
+        gitea_actions_enabled: true
+        gitea_service_disable_registration: true
+        gitea_admin_user:
+          username: "{{ test_admin }}"
+          password: "{{ test_password }}"
+          email: tester@example.com
+  playbooks:
+    prepare: prepare.yml
+    # Without this key Molecule skips every side_effect stage of the sequence.
+    side_effect: refuse.yml
+    converge: converge.yml
+    verify: verify.yml
+verifier:
+  name: ansible
+scenario:
+  test_sequence:
+    - dependency
+    - cleanup
+    - destroy
+    - create
+    - prepare
+    - side_effect refuse.yml
+    - converge
+    - idempotence
+    - verify
+    - side_effect way_back.yml
+    - cleanup
+    - destroy

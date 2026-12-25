@@ -57,6 +57,10 @@ gitea_service_name: gitea
 gitea_service_enabled: true
 gitea_service_state: started
 
+# How often the role asks a started Gitea whether it is healthy, every 5
+# seconds. Raise it when an upgrade has to change a large database.
+gitea_health_check_retries: 60
+
 # =============================================================================
 # Server Configuration
 # =============================================================================
@@ -204,6 +208,9 @@ gitea_oauth2_jwt_secret: ""
 # =============================================================================
 
 gitea_actions_enabled: false
+# Days to keep finished runs; 0 keeps them forever. Only release 28 and later
+# delete old runs (after 400 days if this is not set).
+gitea_actions_run_retention_days: 0
 
 # =============================================================================
 # Picture / Avatar
