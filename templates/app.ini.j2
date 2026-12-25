@@ -1,11 +1,13 @@
 {#- jinja2: lstrip_blocks: true, trim_blocks: true -#}
+{#- Gitea reads "#" and ";" as the start of a comment unless the text is in backquotes. #}
+{% macro text(value) %}{{ '`' ~ value ~ '`' if value is search('[#;]') else value }}{% endmacro %}
 # Ansible managed — do not edit manually
 # Gitea configuration — https://docs.gitea.com/administration/config-cheat-sheet
 
 ; =============================================================================
 ; Global
 ; =============================================================================
-APP_NAME = {{ gitea_app_name }}
+APP_NAME = {{ text(gitea_custom_app_name) }}
 RUN_USER = {{ gitea_user }}
 RUN_MODE = prod
 WORK_PATH = {{ gitea_work_dir }}
@@ -41,7 +43,7 @@ SSH_DOMAIN = {{ gitea_server_ssh_domain }}
 SSH_PORT = {{ gitea_server_ssh_port }}
 START_SSH_SERVER = {{ gitea_server_start_ssh_server | lower }}
 OFFLINE_MODE = {{ gitea_server_offline_mode | lower }}
-LANDING_PAGE = {{ gitea_server_landing_page }}
+LANDING_PAGE = {{ gitea_custom_server_landing_page }}
 LFS_START_SERVER = {{ gitea_server_lfs_start_server | lower }}
 {% if gitea_server_lfs_jwt_secret %}
 LFS_JWT_SECRET = {{ gitea_server_lfs_jwt_secret }}
@@ -92,6 +94,11 @@ ENABLE_TIMETRACKING = {{ gitea_service_enable_timetracking | lower }}
 DEFAULT_ENABLE_TIMETRACKING = {{ gitea_service_default_enable_timetracking | lower }}
 NO_REPLY_ADDRESS = {{ gitea_service_no_reply_address }}
 
+[service.explore]
+DISABLE_USERS_PAGE = {{ gitea_custom_explore_disable_users_page | bool | lower }}
+DISABLE_ORGANIZATIONS_PAGE = {{ gitea_custom_explore_disable_organizations_page | bool | lower }}
+DISABLE_CODE_PAGE = {{ gitea_custom_explore_disable_code_page | bool | lower }}
+
 {% if gitea_mailer_enabled %}
 [mailer]
 ENABLED = true
@@ -141,9 +148,9 @@ RUN_RETENTION_DAYS = {{ gitea_actions_run_retention_days | int }}
 {% endif %}
 
 [picture]
-GRAVATAR_SOURCE = {{ gitea_picture_gravatar_source }}
-DISABLE_GRAVATAR = {{ gitea_picture_disable_gravatar | lower }}
-ENABLE_FEDERATED_AVATAR = {{ gitea_picture_enable_federated_avatar | lower }}
+GRAVATAR_SOURCE = {{ gitea_custom_picture_gravatar_source }}
+DISABLE_GRAVATAR = {{ gitea_custom_picture_disable_gravatar | lower }}
+ENABLE_FEDERATED_AVATAR = {{ gitea_custom_picture_enable_federated_avatar | lower }}
 
 [attachment]
 ENABLED = {{ gitea_attachment_enabled | lower }}
@@ -157,19 +164,50 @@ ALLOWED_TYPES = {{ gitea_attachment_allowed_types }}
 PATH = {{ gitea_lfs_content_path }}
 
 [ui]
-THEMES = {{ gitea_ui_themes }}
-DEFAULT_THEME = {{ gitea_ui_default_theme }}
-SHOW_USER_EMAIL = {{ gitea_ui_show_user_email | lower }}
-SEARCH_REPO_DESCRIPTION = {{ gitea_ui_search_repo_description | lower }}
-MAX_DISPLAY_FILE_SIZE = {{ gitea_ui_max_display_file_size }}
-REACTIONS = {{ gitea_ui_reactions }}
-DEFAULT_SHOW_FULL_NAME = {{ gitea_ui_default_show_full_name | lower }}
-EXPLORE_PAGING_NUM = {{ gitea_ui_explore_paging_num }}
-ISSUE_PAGING_NUM = {{ gitea_ui_issue_paging_num }}
-MEMBERS_PAGING_NUM = {{ gitea_ui_members_paging_num }}
-FEED_MAX_COMMIT_NUM = {{ gitea_ui_feed_max_commit_num }}
-FEED_PAGING_NUM = {{ gitea_ui_feed_paging_num }}
-GRAPH_MAX_COMMIT_NUM = {{ gitea_ui_graph_max_commit_num }}
+THEMES = {{ gitea_custom_ui_themes }}
+DEFAULT_THEME = {{ gitea_custom_ui_default_theme }}
+SHOW_USER_EMAIL = {{ gitea_custom_ui_show_user_email | lower }}
+SEARCH_REPO_DESCRIPTION = {{ gitea_custom_ui_search_repo_description | lower }}
+MAX_DISPLAY_FILE_SIZE = {{ gitea_custom_ui_max_display_file_size }}
+REACTIONS = {{ gitea_custom_ui_reactions }}
+DEFAULT_SHOW_FULL_NAME = {{ gitea_custom_ui_default_show_full_name | lower }}
+EXPLORE_PAGING_NUM = {{ gitea_custom_ui_explore_paging_num }}
+ISSUE_PAGING_NUM = {{ gitea_custom_ui_issue_paging_num }}
+MEMBERS_PAGING_NUM = {{ gitea_custom_ui_members_paging_num }}
+FEED_MAX_COMMIT_NUM = {{ gitea_custom_ui_feed_max_commit_num }}
+FEED_PAGING_NUM = {{ gitea_custom_ui_feed_paging_num }}
+GRAPH_MAX_COMMIT_NUM = {{ gitea_custom_ui_graph_max_commit_num }}
+EXPLORE_PAGING_DEFAULT_SORT = {{ gitea_custom_ui_explore_paging_default_sort }}
+ONLY_SHOW_RELEVANT_REPOS = {{ gitea_custom_ui_only_show_relevant_repos | bool | lower }}
+FILE_ICON_THEME = {{ gitea_custom_ui_file_icon_theme }}
+FOLDER_ICON_THEME = {{ gitea_custom_ui_folder_icon_theme }}
+PREFERRED_TIMESTAMP_TENSE = {{ gitea_custom_ui_preferred_timestamp_tense }}
+CUSTOM_EMOJIS = {{ gitea_custom_ui_custom_emojis }}
+
+[ui.meta]
+AUTHOR = {{ text(gitea_custom_meta_author) }}
+DESCRIPTION = {{ text(gitea_custom_meta_description) }}
+KEYWORDS = {{ text(gitea_custom_meta_keywords) }}
+
+[other]
+SHOW_FOOTER_VERSION = {{ gitea_custom_footer_show_version | bool | lower }}
+SHOW_FOOTER_TEMPLATE_LOAD_TIME = {{ gitea_custom_footer_show_load_time | bool | lower }}
+SHOW_FOOTER_POWERED_BY = {{ gitea_custom_footer_show_powered_by | bool | lower }}
+ENABLE_SITEMAP = {{ gitea_custom_public_enable_sitemap | bool | lower }}
+ENABLE_FEED = {{ gitea_custom_public_enable_feed | bool | lower }}
+
+{% if gitea_custom_i18n_langs | length > 0 %}
+[i18n]
+LANGS = {{ gitea_custom_i18n_langs | join(',') }}
+NAMES = {{ gitea_custom_i18n_names | join(',') }}
+
+{% endif %}
+[time]
+DEFAULT_UI_LOCATION = {{ gitea_custom_time_default_ui_location }}
+
+[project]
+PROJECT_BOARD_BASIC_KANBAN_TYPE = {{ text(gitea_custom_project_kanban_columns | join(',')) }}
+PROJECT_BOARD_BUG_TRIAGE_TYPE = {{ text(gitea_custom_project_bug_triage_columns | join(',')) }}
 
 [webhook]
 QUEUE_LENGTH = {{ gitea_webhook_queue_length }}
@@ -283,12 +321,10 @@ SCHEDULE = {{ gitea_cron_cleanup_actions_schedule }}
 OLDER_THAN = {{ gitea_cron_cleanup_actions_older_than }}
 {% endif %}
 
-{% if gitea_markup_math_enabled %}
-[markup.math]
-ENABLED = true
-{% endif %}
+[markdown]
+ENABLE_MATH = {{ gitea_custom_markup_math_enabled | bool | lower }}
 
-{% for renderer in gitea_markup_external_renderers %}
+{% for renderer in gitea_custom_markup_external_renderers %}
 {% if renderer.enabled | default(true) %}
 [markup.{{ renderer.name }}]
 ENABLED = true

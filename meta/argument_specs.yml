@@ -1,5 +1,5 @@
 ---
-# Only the variables that the version upgrade uses are declared so far.
+# The variables of the version upgrade and of the customization are declared so far.
 argument_specs:
   main:
     short_description: Install, configure and upgrade Gitea
@@ -37,3 +37,324 @@ argument_specs:
         type: bool
         default: false
         description: Allow migrations from private addresses (release 28 and later).
+      gitea_custom_dir:
+        type: path
+        description: "Directory on the server that holds all custom files."
+      gitea_custom_app_name:
+        type: str
+        default: "Gitea: Git with a cup of tea"
+        description: "Name of the site, shown in page titles."
+      gitea_custom_server_landing_page:
+        type: str
+        default: "home"
+        description: "First page for visitors who are not signed in: 'home', 'explore', 'organizations', 'login' or a path such as '/my-org'."
+      gitea_custom_explore_disable_users_page:
+        type: bool
+        default: false
+        description: "Hide the public list of users."
+      gitea_custom_explore_disable_organizations_page:
+        type: bool
+        default: false
+        description: "Hide the public list of organizations."
+      gitea_custom_explore_disable_code_page:
+        type: bool
+        default: false
+        description: "Hide the public code search."
+      gitea_custom_branding_logo_svg:
+        type: str
+        default: ""
+        description: "Logo in the menu and on the home page."
+      gitea_custom_branding_logo_png:
+        type: str
+        default: ""
+        description: "Logo for link previews and mails."
+      gitea_custom_branding_favicon_svg:
+        type: str
+        default: ""
+        description: "Browser tab icon."
+      gitea_custom_branding_favicon_png:
+        type: str
+        default: ""
+        description: "Browser tab icon for browsers without SVG support."
+      gitea_custom_branding_apple_touch_icon:
+        type: str
+        default: ""
+        description: "Icon for the home screen of Apple devices (PNG)."
+      gitea_custom_branding_avatar_default_png:
+        type: str
+        default: ""
+        description: "Picture of users who have no avatar."
+      gitea_custom_theme_files:
+        type: list
+        elements: dict
+        default: []
+        description: "Themes to install, see \"Install a theme\"."
+      gitea_custom_theme_css:
+        type: str
+        default: ""
+        description: "Extra style rules (CSS text) for every page."
+      gitea_custom_ui_themes:
+        type: str
+        default: ""
+        description: "Comma-separated themes that users may choose; empty allows every installed theme."
+      gitea_custom_ui_default_theme:
+        type: str
+        default: "gitea-auto"
+        description: "Theme for visitors and for users who did not choose one."
+      gitea_custom_template_nav_links:
+        type: list
+        elements: dict
+        default: []
+        description: "Links in the top menu: '[{name, url}]'."
+        options:
+          name:
+            type: str
+            required: true
+            description: "Text of the link."
+          url:
+            type: str
+            required: true
+            description: "Address; starts with https://, http:// or /."
+      gitea_custom_template_footer_links:
+        type: list
+        elements: dict
+        default: []
+        description: "Links in the footer: '[{name, url}]'."
+        options:
+          name:
+            type: str
+            required: true
+            description: "Text of the link."
+          url:
+            type: str
+            required: true
+            description: "Address; starts with https://, http:// or /."
+      gitea_custom_template_banner:
+        type: str
+        default: ""
+        description: "Notice on top of every page, plain text."
+      gitea_custom_template_home:
+        type: str
+        default: ""
+        description: "Local file that replaces the home page ('home.tmpl')."
+      gitea_custom_template_footer:
+        type: str
+        default: ""
+        description: "Local template file with own footer links; not together with the list of footer links."
+      gitea_custom_template_src:
+        type: str
+        default: ""
+        description: "Local directory with own page templates, copied to 'templates/'."
+      gitea_custom_footer_show_version:
+        type: bool
+        default: true
+        description: "Show the Gitea version."
+      gitea_custom_footer_show_load_time:
+        type: bool
+        default: true
+        description: "Show how long the page took."
+      gitea_custom_footer_show_powered_by:
+        type: bool
+        default: true
+        description: "Show \"Powered by Gitea\"."
+      gitea_custom_ui_explore_paging_default_sort:
+        type: str
+        default: "recentupdate"
+        choices: [recentupdate, alphabetically, reverselastlogin, newest, oldest]
+        description: "Sorting of the explore pages."
+      gitea_custom_ui_only_show_relevant_repos:
+        type: bool
+        default: false
+        description: "Leave forks and repositories without description, topic or icon out of the explore page."
+      gitea_custom_ui_file_icon_theme:
+        type: str
+        default: "material"
+        choices: [material, basic]
+        description: "Icons of files."
+      gitea_custom_ui_folder_icon_theme:
+        type: str
+        default: "basic"
+        choices: [material, basic]
+        description: "Icons of folders."
+      gitea_custom_ui_preferred_timestamp_tense:
+        type: str
+        default: "mixed"
+        choices: [mixed, absolute]
+        description: "'mixed' shows \"3 days ago\", 'absolute' shows dates."
+      gitea_custom_ui_custom_emojis:
+        type: str
+        default: "gitea, codeberg, gitlab, git, github, gogs"
+        description: "Extra emojis; put '<name>.png' under 'img/emoji/' in the public directory."
+      gitea_custom_ui_show_user_email:
+        type: bool
+        default: true
+        description: "Show e-mail addresses on the list of users."
+      gitea_custom_ui_default_show_full_name:
+        type: bool
+        default: false
+        description: "Show full names instead of user names."
+      gitea_custom_ui_search_repo_description:
+        type: bool
+        default: true
+        description: "Search in descriptions of repositories too."
+      gitea_custom_ui_max_display_file_size:
+        type: int
+        default: 8388608
+        description: "Largest file, in bytes, that is shown in the browser."
+      gitea_custom_ui_reactions:
+        type: str
+        default: "+1, -1, laugh, hooray, confused, heart, rocket, eyes"
+        description: "Reactions on issues and comments."
+      gitea_custom_ui_explore_paging_num:
+        type: int
+        default: 20
+        description: "Repositories on one explore page."
+      gitea_custom_ui_issue_paging_num:
+        type: int
+        default: 20
+        description: "Issues on one page."
+      gitea_custom_ui_members_paging_num:
+        type: int
+        default: 20
+        description: "Organization members on one page."
+      gitea_custom_ui_feed_max_commit_num:
+        type: int
+        default: 5
+        description: "Commits in one activity entry."
+      gitea_custom_ui_feed_paging_num:
+        type: int
+        default: 20
+        description: "Entries in the activity list."
+      gitea_custom_ui_graph_max_commit_num:
+        type: int
+        default: 100
+        description: "Commits in the commit graph."
+      gitea_custom_picture_gravatar_source:
+        type: str
+        default: "gravatar"
+        description: "Avatar service: 'gravatar', 'duoshuo' or an address."
+      gitea_custom_picture_disable_gravatar:
+        type: bool
+        default: false
+        description: "Use only avatars stored on this server."
+      gitea_custom_picture_enable_federated_avatar:
+        type: bool
+        default: true
+        description: "Look up avatars at the mail domain of the user (Libravatar)."
+      gitea_custom_markup_math_enabled:
+        type: bool
+        default: true
+        description: "Render mathematical formulas."
+      gitea_custom_markup_external_renderers:
+        type: list
+        elements: dict
+        default: []
+        description: "Programs that render more file types: '[{name, file_extensions, render_command, is_input_file, enabled}]'."
+      gitea_custom_meta_author:
+        type: str
+        default: "Gitea - Git with a cup of tea"
+        description: "Author of the site."
+      gitea_custom_meta_description:
+        type: str
+        default: "Gitea (Git with a cup of tea) is a painless self-hosted Git service written in Go"
+        description: "Description of the site."
+      gitea_custom_meta_keywords:
+        type: str
+        default: "go,git,self-hosted,gitea"
+        description: "Keywords of the site."
+      gitea_custom_i18n_langs:
+        type: list
+        elements: str
+        default: []
+        description: "Languages in the menu, such as '[en-US, tr-TR]'; the first one is the fallback; empty means all."
+      gitea_custom_i18n_names:
+        type: list
+        elements: str
+        default: []
+        description: "Names of these languages, in the same order."
+      gitea_custom_time_default_ui_location:
+        type: str
+        default: ""
+        description: "Time zone of the pages, such as 'Europe/Berlin'; empty uses the zone of the server."
+      gitea_custom_project_kanban_columns:
+        type: list
+        elements: str
+        default: ["To Do", "In Progress", "Done"]
+        description: "Columns of a new \"Basic Kanban\" board."
+      gitea_custom_project_bug_triage_columns:
+        type: list
+        elements: str
+        default: ["Needs Triage", "High Priority", "Low Priority", "Closed"]
+        description: "Columns of a new \"Bug Triage\" board."
+      gitea_custom_public_src:
+        type: str
+        default: ""
+        description: "Local directory with own files, copied to 'public/assets/'."
+      gitea_custom_public_robots_txt:
+        type: str
+        default: ""
+        description: "Local file served as '/robots.txt'."
+      gitea_custom_public_enable_sitemap:
+        type: bool
+        default: true
+        description: "Offer a sitemap."
+      gitea_custom_public_enable_feed:
+        type: bool
+        default: true
+        description: "Offer RSS and Atom feeds."
+      gitea_custom_options_labels:
+        type: list
+        elements: dict
+        default: []
+        description: "Label sets (YAML files): '[{name, src}]'."
+        options:
+          name:
+            type: str
+            required: true
+            description: "Name shown when a repository is created."
+          src:
+            type: str
+            required: true
+            description: "Local file."
+      gitea_custom_options_gitignores:
+        type: list
+        elements: dict
+        default: []
+        description: "Ignore files: '[{name, src}]'."
+        options:
+          name:
+            type: str
+            required: true
+            description: "Name shown when a repository is created."
+          src:
+            type: str
+            required: true
+            description: "Local file."
+      gitea_custom_options_licenses:
+        type: list
+        elements: dict
+        default: []
+        description: "Licences: '[{name, src}]'."
+        options:
+          name:
+            type: str
+            required: true
+            description: "Name shown when a repository is created."
+          src:
+            type: str
+            required: true
+            description: "Local file."
+      gitea_custom_options_readmes:
+        type: list
+        elements: dict
+        default: []
+        description: "Readme texts: '[{name, src}]'."
+        options:
+          name:
+            type: str
+            required: true
+            description: "Name shown when a repository is created."
+          src:
+            type: str
+            required: true
+            description: "Local file."

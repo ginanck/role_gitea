@@ -1,0 +1,5 @@
+labels:
+  - name: priority/high
+    color: "#d73a4a"
+    description: Do this first
+    exclusive: true

@@ -1,0 +1,77 @@
+---
+- name: Converge
+  hosts: all
+  become: true
+  roles:
+    - role: role_gitea
+      vars:
+        gitea_custom_app_name: Molecule Git
+        gitea_custom_server_landing_page: explore
+        gitea_custom_explore_disable_users_page: true
+        gitea_custom_explore_disable_organizations_page: true
+        gitea_custom_explore_disable_code_page: true
+        gitea_custom_branding_logo_svg: files/logo.svg
+        gitea_custom_branding_logo_png: files/image.png
+        gitea_custom_branding_favicon_svg: files/logo.svg
+        gitea_custom_branding_favicon_png: files/image.png
+        gitea_custom_branding_apple_touch_icon: files/image.png
+        gitea_custom_branding_avatar_default_png: files/image.png
+        gitea_custom_theme_files:
+          - name: molecule-own
+            src: files/theme-own.css
+          - name: molecule-remote
+            url: http://127.0.0.1:8099/theme-remote.css
+            checksum: "sha256:{{ lookup('file', 'files/theme-remote.css', rstrip=false) | hash('sha256') }}"
+        gitea_custom_theme_css: |
+          .page-footer { outline: 1px solid #123456; }
+        gitea_custom_ui_default_theme: molecule-own
+        gitea_custom_ui_show_user_email: false
+        gitea_custom_ui_search_repo_description: false
+        gitea_custom_ui_max_display_file_size: 4194304
+        gitea_custom_ui_reactions: "+1, -1, eyes"
+        gitea_custom_ui_default_show_full_name: true
+        gitea_custom_ui_explore_paging_num: 11
+        gitea_custom_ui_issue_paging_num: 12
+        gitea_custom_ui_members_paging_num: 13
+        gitea_custom_ui_feed_max_commit_num: 6
+        gitea_custom_ui_feed_paging_num: 14
+        gitea_custom_ui_graph_max_commit_num: 101
+        gitea_custom_picture_gravatar_source: duoshuo
+        gitea_custom_picture_disable_gravatar: true
+        gitea_custom_picture_enable_federated_avatar: false
+        gitea_custom_markup_math_enabled: false
+        gitea_custom_markup_external_renderers:
+          - name: molecule
+            file_extensions: .molecule
+            render_command: cat
+        gitea_custom_template_nav_links:
+          - { name: Registry, url: https://registry.example.com }
+          - { name: "<b>Wiki</b> {{ '{{' }}.X}}", url: /my-org/wiki }
+        gitea_custom_template_footer_links:
+          - { name: Support, url: "https://support.example.com/?a=1&b=2" }
+        gitea_custom_template_banner: "Maintenance <b>today</b> {{ '{{' }}.X}}"
+        gitea_custom_template_home: files/home.tmpl
+        gitea_custom_public_robots_txt: files/robots.txt
+        gitea_custom_public_enable_sitemap: false
+        gitea_custom_public_enable_feed: false
+        gitea_custom_footer_show_version: false
+        gitea_custom_footer_show_load_time: false
+        gitea_custom_footer_show_powered_by: false
+        gitea_custom_ui_explore_paging_default_sort: alphabetically
+        gitea_custom_ui_only_show_relevant_repos: false
+        gitea_custom_ui_file_icon_theme: basic
+        gitea_custom_ui_folder_icon_theme: material
+        gitea_custom_ui_preferred_timestamp_tense: absolute
+        gitea_custom_ui_custom_emojis: gitea, molecule
+        gitea_custom_meta_author: Molecule author
+        gitea_custom_meta_description: "Molecule description; with # signs"
+        gitea_custom_meta_keywords: molecule,test
+        gitea_custom_i18n_langs: [en-US, tr-TR]
+        gitea_custom_i18n_names: [English, Türkçe]
+        gitea_custom_time_default_ui_location: Europe/Istanbul
+        gitea_custom_project_kanban_columns: [Backlog, Doing, Review, Done]
+        gitea_custom_project_bug_triage_columns: [New, Known]
+        gitea_custom_options_labels: [{ name: Molecule labels, src: files/labels.yaml }]
+        gitea_custom_options_gitignores: [{ name: Molecule, src: files/ignore.txt }]
+        gitea_custom_options_licenses: [{ name: Molecule-Licence, src: files/licence.txt }]
+        gitea_custom_options_readmes: [{ name: Molecule, src: files/readme.md }]

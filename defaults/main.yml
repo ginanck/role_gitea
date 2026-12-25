@@ -37,7 +37,6 @@ gitea_binary_link_path: "/usr/local/bin"
 gitea_config_dir: "/etc/gitea"
 gitea_config_path: "{{ gitea_config_dir }}/app.ini"
 gitea_data_dir: "/var/lib/gitea"
-gitea_custom_dir: "{{ gitea_data_dir }}/custom"
 gitea_log_dir: "/var/log/gitea"
 gitea_work_dir: "{{ gitea_data_dir }}"
 gitea_home_dir: "{{ gitea_data_dir }}"
@@ -50,8 +49,6 @@ gitea_lfs_content_path: "{{ gitea_data_dir }}/lfs"
 # =============================================================================
 # Service Configuration
 # =============================================================================
-
-gitea_app_name: "Gitea: Git with a cup of tea"
 
 gitea_service_name: gitea
 gitea_service_enabled: true
@@ -93,7 +90,6 @@ gitea_server_ssh_domain: "{{ gitea_server_domain }}"
 gitea_server_ssh_port: 22
 gitea_server_start_ssh_server: false
 gitea_server_offline_mode: false
-gitea_server_landing_page: home
 gitea_server_lfs_start_server: true
 gitea_server_lfs_jwt_secret: ""
 
@@ -213,14 +209,6 @@ gitea_actions_enabled: false
 gitea_actions_run_retention_days: 0
 
 # =============================================================================
-# Picture / Avatar
-# =============================================================================
-
-gitea_picture_gravatar_source: gravatar
-gitea_picture_disable_gravatar: false
-gitea_picture_enable_federated_avatar: true
-
-# =============================================================================
 # Attachment Configuration
 # =============================================================================
 
@@ -268,24 +256,6 @@ gitea_fail2ban_maxretry: 5
 gitea_fail2ban_findtime: 3600
 gitea_fail2ban_bantime: 900
 gitea_fail2ban_action: "%(action_mwl)s"
-
-# =============================================================================
-# UI Configuration
-# =============================================================================
-
-gitea_ui_themes: "gitea-auto,gitea-light,gitea-dark"
-gitea_ui_default_theme: gitea-auto
-gitea_ui_show_user_email: true
-gitea_ui_search_repo_description: true
-gitea_ui_max_display_file_size: 8388608
-gitea_ui_reactions: "+1, -1, laugh, hooray, confused, heart, rocket, eyes"
-gitea_ui_default_show_full_name: false
-gitea_ui_explore_paging_num: 20
-gitea_ui_issue_paging_num: 20
-gitea_ui_members_paging_num: 20
-gitea_ui_feed_max_commit_num: 5
-gitea_ui_feed_paging_num: 20
-gitea_ui_graph_max_commit_num: 100
 
 # =============================================================================
 # Webhook Configuration
@@ -393,22 +363,6 @@ gitea_cron_cleanup_actions_schedule: "@every 24h"
 gitea_cron_cleanup_actions_older_than: 24h
 
 # =============================================================================
-# Markup Configuration
-# =============================================================================
-
-gitea_markup_math_enabled: true
-
-# External renderers list
-# Example:
-#   gitea_markup_external_renderers:
-#     - name: asciidoc
-#       enabled: true
-#       file_extensions: ".adoc,.asciidoc"
-#       render_command: "asciidoctor -s -a showtitle --out-file=- -"
-#       is_input_file: false
-gitea_markup_external_renderers: []
-
-# =============================================================================
 # SSH Minimum Key Sizes
 # =============================================================================
 
@@ -489,31 +443,105 @@ gitea_local_users: []
 gitea_admin_user: {}
 
 # =============================================================================
-# Custom Branding and Themes
+# Customization: gitea_custom_<kind>_<setting>
 # =============================================================================
+# The README explains every setting. Files are paths on the Ansible controller.
 
-# Path to custom logo/favicon files (local paths on the Ansible controller)
-# Leave empty to use Gitea defaults
-gitea_custom_logo_svg: ""
-gitea_custom_logo_png: ""
-gitea_custom_favicon_svg: ""
-gitea_custom_favicon_png: ""
-gitea_custom_apple_touch_icon: ""
+# General
+gitea_custom_dir: "{{ gitea_data_dir }}/custom"
+gitea_custom_app_name: "Gitea: Git with a cup of tea"
+gitea_custom_server_landing_page: "home"
 
-# Path to a custom footer template file on the Ansible controller
-gitea_custom_footer_template: ""
+# Explore pages
+gitea_custom_explore_disable_users_page: false
+gitea_custom_explore_disable_organizations_page: false
+gitea_custom_explore_disable_code_page: false
 
-# List of custom CSS theme files to deploy
-# Example:
-#   gitea_custom_themes:
-#     - { name: "theme-custom", src: "files/theme-custom.css" }
-gitea_custom_themes: []
+# Branding
+gitea_custom_branding_logo_svg: ""
+gitea_custom_branding_logo_png: ""
+gitea_custom_branding_favicon_svg: ""
+gitea_custom_branding_favicon_png: ""
+gitea_custom_branding_apple_touch_icon: ""
+gitea_custom_branding_avatar_default_png: ""
 
-# Path to a directory of custom public files to sync (on the Ansible controller)
-gitea_custom_public_files_src: ""
+# Themes
+gitea_custom_theme_files: []
+gitea_custom_theme_css: ""
+gitea_custom_ui_themes: ""
+gitea_custom_ui_default_theme: "gitea-auto"
 
-# Path to a directory of custom templates to sync (on the Ansible controller)
-gitea_custom_templates_src: ""
+# Page parts
+gitea_custom_template_nav_links: []
+gitea_custom_template_footer_links: []
+gitea_custom_template_banner: ""
+gitea_custom_template_home: ""
+gitea_custom_template_footer: ""
+gitea_custom_template_src: ""
+
+# Footer
+gitea_custom_footer_show_version: true
+gitea_custom_footer_show_load_time: true
+gitea_custom_footer_show_powered_by: true
+
+# Interface
+gitea_custom_ui_explore_paging_default_sort: "recentupdate"
+gitea_custom_ui_only_show_relevant_repos: false
+gitea_custom_ui_file_icon_theme: "material"
+gitea_custom_ui_folder_icon_theme: "basic"
+gitea_custom_ui_preferred_timestamp_tense: "mixed"
+gitea_custom_ui_custom_emojis: "gitea, codeberg, gitlab, git, github, gogs"
+gitea_custom_ui_show_user_email: true
+gitea_custom_ui_default_show_full_name: false
+gitea_custom_ui_search_repo_description: true
+gitea_custom_ui_max_display_file_size: 8388608
+gitea_custom_ui_reactions: "+1, -1, laugh, hooray, confused, heart, rocket, eyes"
+gitea_custom_ui_explore_paging_num: 20
+gitea_custom_ui_issue_paging_num: 20
+gitea_custom_ui_members_paging_num: 20
+gitea_custom_ui_feed_max_commit_num: 5
+gitea_custom_ui_feed_paging_num: 20
+gitea_custom_ui_graph_max_commit_num: 100
+
+# Avatars
+gitea_custom_picture_gravatar_source: "gravatar"
+gitea_custom_picture_disable_gravatar: false
+gitea_custom_picture_enable_federated_avatar: true
+
+# File rendering
+gitea_custom_markup_math_enabled: true
+gitea_custom_markup_external_renderers: []
+
+# Page description
+gitea_custom_meta_author: "Gitea - Git with a cup of tea"
+gitea_custom_meta_description: "Gitea (Git with a cup of tea) is a painless self-hosted Git service written in Go"
+gitea_custom_meta_keywords: "go,git,self-hosted,gitea"
+
+# Languages, time and boards
+gitea_custom_i18n_langs: []
+gitea_custom_i18n_names: []
+gitea_custom_time_default_ui_location: ""
+gitea_custom_project_kanban_columns:
+  - To Do
+  - In Progress
+  - Done
+gitea_custom_project_bug_triage_columns:
+  - Needs Triage
+  - High Priority
+  - Low Priority
+  - Closed
+
+# Public files
+gitea_custom_public_src: ""
+gitea_custom_public_robots_txt: ""
+gitea_custom_public_enable_sitemap: true
+gitea_custom_public_enable_feed: true
+
+# Ready-made sets for new repositories
+gitea_custom_options_labels: []
+gitea_custom_options_gitignores: []
+gitea_custom_options_licenses: []
+gitea_custom_options_readmes: []
 
 # =============================================================================
 # Additional app.ini Sections (Advanced)

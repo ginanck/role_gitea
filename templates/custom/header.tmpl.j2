@@ -1,0 +1,2 @@
+{{ '{{/* ' ~ gitea_customization_marker ~ ' */}}' }}
+<link rel="stylesheet" href="{% raw %}{{AssetUrlPrefix}}{% endraw %}/css/{{ gitea_customization_css_file }}?v={{ (gitea_custom_theme_css | hash('sha256'))[:12] }}">

@@ -1,0 +1,4 @@
+{{ '{{/* ' ~ gitea_customization_marker ~ ' */}}' }}
+{#- A brace is written as an HTML entity, so Gitea never runs a text as a template. #}
+
+<div class="ui info message" role="status" style="margin: 0; border-radius: 0; text-align: center">{{ gitea_custom_template_banner | trim | e | replace('{', '&#123;') }}</div>

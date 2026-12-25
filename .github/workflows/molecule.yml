@@ -82,7 +82,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        scenario: ${{ (github.event.inputs.molecule_scenario || 'all') == 'all' && fromJson('["default", "rockylinux-9", "rockylinux-10", "upgrade"]') || fromJson(format('["{0}"]', github.event.inputs.molecule_scenario || 'all')) }}
+        scenario: ${{ (github.event.inputs.molecule_scenario || 'all') == 'all' && fromJson('["default", "rockylinux-9", "rockylinux-10", "upgrade", "customization"]') || fromJson(format('["{0}"]', github.event.inputs.molecule_scenario || 'all')) }}
     env:
       DOCKER_HOST: 'unix:///var/run/docker.sock'
     steps:

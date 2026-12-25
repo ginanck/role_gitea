@@ -1,0 +1,41 @@
+---
+# Run the role with wrong settings. Expect a failure that names expected_message
+# and a server that did not change.
+- name: Read the state before the failing run
+  ansible.builtin.shell:
+    cmd: &state >-
+      systemctl show --property MainPID --value gitea;
+      sha256sum /etc/gitea/app.ini;
+      find /var/lib/gitea/custom -type f -exec sha256sum {} + | sort
+  register: before
+  changed_when: false
+
+- name: Run the role and keep its failure
+  block:
+    - name: Run the role
+      ansible.builtin.include_role:
+        name: role_gitea
+
+    - name: Note that the role did not fail
+      ansible.builtin.set_fact:
+        role_failure: ""
+  rescue:
+    - name: Keep the failure message
+      ansible.builtin.set_fact:
+        role_failure: >-
+          {{ ([ansible_failed_result] + ansible_failed_result.results | default([]))
+             | selectattr('failed', 'defined') | selectattr('failed')
+             | map(attribute='msg', default='') | join(' ') }}
+
+- name: Read the state after the failing run
+  ansible.builtin.shell:
+    cmd: *state
+  register: after
+  changed_when: false
+
+- name: The role failed for the expected reason and changed nothing
+  ansible.builtin.assert:
+    that:
+      - expected_message in role_failure
+      - before.stdout == after.stdout
+    fail_msg: "Got: '{{ role_failure }}', {{ before.stdout }} -> {{ after.stdout }}"

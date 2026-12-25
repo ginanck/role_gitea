@@ -1,0 +1,158 @@
+---
+- name: Single settings and refused input
+  hosts: all
+  become: true
+  tasks:
+    - name: Run the role with a logo as the only file
+      ansible.builtin.include_role:
+        name: role_gitea
+      vars:
+        gitea_custom_branding_logo_svg: files/logo.svg
+        gitea_custom_ui_themes: gitea-dark,gitea-light
+        gitea_custom_ui_default_theme: gitea-dark
+
+    - name: Download the logo
+      ansible.builtin.uri:
+        url: "{{ test_url }}/assets/img/logo.svg"
+        return_content: true
+      register: logo
+
+    - name: test_ans002_ac8_a_logo_alone_is_served
+      ansible.builtin.assert:
+        that: logo.content | trim == lookup('file', 'files/logo.svg') | trim
+        fail_msg: "{{ logo.content[:200] }}"
+
+    - name: Read the settings
+      ansible.builtin.script:
+        cmd: files/read_settings.py /etc/gitea/app.ini
+        executable: python3
+      register: settings
+      changed_when: false
+
+    - name: test_ans002_ac2_list_of_themes_is_written
+      ansible.builtin.assert:
+        that: (settings.stdout | from_json).ui.THEMES == 'gitea-dark,gitea-light'
+
+    # The converge play downloads a theme from this address.
+    - name: Create the directory of the web server
+      ansible.builtin.file:
+        path: /var/tmp/web
+        state: directory
+        mode: "0755"
+
+    - name: Publish a theme
+      ansible.builtin.copy:
+        src: files/theme-remote.css
+        dest: /var/tmp/web/theme-remote.css
+        mode: "0644"
+
+    - name: Start a web server for the theme
+      ansible.builtin.shell:
+        cmd: >-
+          systemctl is-active --quiet test-web || systemd-run --unit test-web --collect
+          python3 -m http.server 8099 --bind 127.0.0.1 --directory /var/tmp/web
+      changed_when: true
+
+    - name: Wait for the web server
+      ansible.builtin.wait_for:
+        port: 8099
+        host: 127.0.0.1
+        timeout: 30
+
+    - name: Run the role with a directory of templates as the only setting
+      ansible.builtin.include_role:
+        name: role_gitea
+      vars:
+        gitea_custom_template_src: files/templates
+
+    - name: Open the first page
+      ansible.builtin.uri:
+        url: "{{ test_url }}/"
+        return_content: true
+      register: templated_page
+
+    - name: test_ans002_ac15_own_templates_alone_are_used
+      ansible.builtin.assert:
+        that: "'molecule-own-template' in templated_page.content"
+
+    - name: test_ans002_ac10_default_theme_must_be_allowed
+      ansible.builtin.include_tasks: expect_failure.yml
+      vars:
+        gitea_custom_ui_themes: gitea-dark,gitea-light
+        gitea_custom_ui_default_theme: missing-theme
+        expected_message: missing-theme
+
+    - name: test_ans002_ac9_theme_with_two_sources_is_refused
+      ansible.builtin.include_tasks: expect_failure.yml
+      vars:
+        gitea_custom_theme_files: [{ name: twice, src: files/theme-own.css, url: http://127.0.0.1:8099/theme-remote.css }]
+        expected_message: twice
+
+    - name: test_ans002_ac9_theme_without_a_source_is_refused
+      ansible.builtin.include_tasks: expect_failure.yml
+      vars:
+        gitea_custom_theme_files: [{ name: empty-theme }]
+        expected_message: empty-theme
+
+    - name: test_ans002_ac9_theme_from_an_address_needs_a_checksum
+      ansible.builtin.include_tasks: expect_failure.yml
+      vars:
+        gitea_custom_theme_files: [{ name: unchecked, url: http://127.0.0.1:8099/theme-remote.css }]
+        expected_message: unchecked
+
+    - name: test_ans002_page_file_with_two_sources_is_refused
+      ansible.builtin.include_tasks: expect_failure.yml
+      vars:
+        gitea_custom_template_src: files/two-sources
+        gitea_custom_theme_css: "a { color: red; }"
+        expected_message: gitea_custom_theme_css
+
+    - name: Install a theme with a wrong checksum
+      block:
+        - name: Run the role
+          ansible.builtin.include_role:
+            name: role_gitea
+          vars:
+            gitea_custom_theme_files:
+              - name: tampered
+                url: http://127.0.0.1:8099/theme-remote.css
+                checksum: "sha256:{{ 'other' | hash('sha256') }}"
+
+        - name: Note that the role did not fail
+          ansible.builtin.set_fact:
+            tampered_failed: false
+      rescue:
+        - name: Note the failing task
+          ansible.builtin.set_fact:
+            tampered_failed: "{{ ansible_failed_task.name == 'Download Themes' }}"
+
+    - name: Look for the refused theme
+      ansible.builtin.stat:
+        path: /var/lib/gitea/custom/public/assets/css/theme-tampered.css
+      register: tampered
+
+    - name: test_ans002_ac9_theme_with_a_wrong_checksum_is_not_installed
+      ansible.builtin.assert:
+        that:
+          - tampered_failed
+          - not tampered.stat.exists
+
+    - name: test_ans002_ac12_footer_links_have_one_source
+      ansible.builtin.include_tasks: expect_failure.yml
+      vars:
+        gitea_custom_template_footer: files/robots.txt
+        gitea_custom_template_footer_links: [{ name: Docs, url: https://example.com }]
+        expected_message: gitea_custom_template_footer_links
+
+    - name: test_ans002_ac12_link_with_a_script_is_refused
+      ansible.builtin.include_tasks: expect_failure.yml
+      vars:
+        gitea_custom_template_nav_links: [{ name: Bad link, url: "javascript:alert(1)" }]
+        expected_message: Bad link
+
+    - name: test_ans002_ac17_each_language_needs_a_name
+      ansible.builtin.include_tasks: expect_failure.yml
+      vars:
+        gitea_custom_i18n_langs: [en-US, tr-TR]
+        gitea_custom_i18n_names: [English]
+        expected_message: gitea_custom_i18n_names

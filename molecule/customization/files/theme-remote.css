@@ -1,0 +1,8 @@
+gitea-theme-meta-info {
+  --theme-display-name: "Molecule remote";
+}
+
+:root {
+  --is-dark-theme: false;
+  --color-primary: #112233;
+}

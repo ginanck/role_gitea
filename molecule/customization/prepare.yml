@@ -1,0 +1,80 @@
+---
+- name: Prepare a server with default settings and two repositories
+  hosts: all
+  become: true
+  tasks:
+    - name: Download the package lists, with retries for slow mirrors
+      ansible.builtin.command:
+        cmd: dnf -q makecache
+      register: package_lists
+      retries: 5
+      delay: 10
+      until: package_lists.rc == 0
+      changed_when: false
+      when: ansible_facts['os_family'] == 'RedHat'
+
+    - name: Install Gitea with default settings
+      ansible.builtin.include_role:
+        name: role_gitea
+
+    - name: Create a public and a private repository
+      ansible.builtin.uri:
+        url: "{{ test_url }}/api/v1/user/repos"
+        method: POST
+        user: "{{ test_admin }}"
+        password: "{{ test_password }}"
+        force_basic_auth: true
+        body_format: json
+        body:
+          name: "{{ item.name }}"
+          private: "{{ item.private }}"
+          auto_init: true
+        status_code: [201, 409]
+      loop:
+        - { name: open-project, private: false }
+        - { name: hidden-project, private: true }
+
+    - name: Open pages without signing in
+      ansible.builtin.uri:
+        url: "{{ test_url }}{{ item }}"
+        return_content: true
+      loop: [/, /explore/users, /explore/organizations]
+      register: default_pages
+
+    - name: test_ans002_ac7_default_pages_are_those_of_gitea
+      ansible.builtin.assert:
+        that:
+          - default_pages.results[0].url is not search('/explore')
+          - "'page-content home' in default_pages.results[0].content"
+          - default_pages.results[1].url == test_url ~ '/explore/users'
+          - default_pages.results[2].url == test_url ~ '/explore/organizations'
+        fail_msg: "{{ default_pages.results | map(attribute='url') }}"
+
+    - name: Look for customization files
+      ansible.builtin.find:
+        paths: /var/lib/gitea/custom
+        recurse: true
+        file_type: any
+      register: default_files
+
+    - name: test_ans002_no_file_is_placed_without_customization
+      ansible.builtin.assert:
+        that: default_files.files | length == 0
+        fail_msg: "{{ default_files.files | map(attribute='path') }}"
+
+    - name: Render a formula
+      ansible.builtin.uri:
+        url: "{{ test_url }}/api/v1/markdown"
+        method: POST
+        user: "{{ test_admin }}"
+        password: "{{ test_password }}"
+        force_basic_auth: true
+        body_format: json
+        body: { Text: "$a+b$", Mode: gfm }
+        return_content: true
+      register: formula
+
+    - name: test_ans002_formulas_are_rendered_by_default
+      ansible.builtin.assert:
+        that: "'$a+b$' not in formula.content"
+        fail_msg: "{{ formula.content }}"

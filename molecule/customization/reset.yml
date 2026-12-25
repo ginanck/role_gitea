@@ -1,0 +1,46 @@
+---
+- name: Empty the settings again
+  hosts: all
+  become: true
+  tasks:
+    - name: Run the role with default settings
+      ansible.builtin.include_role:
+        name: role_gitea
+
+    - name: Open the first page
+      ansible.builtin.uri:
+        url: "{{ test_url }}/"
+        return_content: true
+      register: plain_page
+
+    - name: test_ans002_ac13_emptied_settings_are_gone
+      ansible.builtin.assert:
+        that:
+          - "'Registry' not in plain_page.content"
+          - "'Support' not in plain_page.content"
+          - "'Maintenance' not in plain_page.content"
+          - "'role-gitea-custom.css' not in plain_page.content"
+
+    # A copied file stays on the server, so the own home page is shown now.
+    - name: test_ans002_copied_home_page_stays
+      ansible.builtin.assert:
+        that: "'molecule-home' in plain_page.content"
+
+    - name: Place a page part by hand
+      ansible.builtin.copy:
+        content: "<a class=\"item\" href=\"/by-hand\">By hand</a>\n"
+        dest: /var/lib/gitea/custom/templates/custom/extra_links.tmpl
+        mode: "0644"
+
+    - name: Run the role again
+      ansible.builtin.include_role:
+        name: role_gitea
+
+    - name: Look for the page part that was placed by hand
+      ansible.builtin.stat:
+        path: /var/lib/gitea/custom/templates/custom/extra_links.tmpl
+      register: by_hand
+
+    - name: test_ans002_ac13_files_placed_by_hand_stay
+      ansible.builtin.assert:
+        that: by_hand.stat.exists
